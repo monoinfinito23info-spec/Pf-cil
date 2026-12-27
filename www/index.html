@@ -1,0 +1,191 @@
+﻿<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Preco Facil</title>
+  <style>
+    :root {
+      --bg: #07192d; --card: #0e2a47; --border: #1e4d7a;
+      --accent: #38bdf8; --neon: #22c55e; --text: #f0f9ff; --muted: #93c5fd;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    .header {
+      background: linear-gradient(135deg, #0b3c6d, #0f5ea8);
+      border: 1px solid var(--accent); border-radius: 12px;
+      padding: 12px 14px; text-align: center; margin-bottom: 14px;
+    }
+    .header h1 { margin: 0; font-size: 22px; color: #7dd3fc; letter-spacing: 0.5px; }
+    .header p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .full { grid-column: span 2; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: #061424; color: var(--text); font-size: 15px;
+    }
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 8px;
+      font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px;
+    }
+    .btn-primary { background: #0284c7; color: #fff; }
+    .btn-pdf { background: #16a34a; color: #fff; }
+    .btn-danger { background: #7f1d1d; color: #fecaca; font-size: 13px; padding: 9px; }
+    .summary { display: flex; justify-content: space-between; font-size: 13px; color: #bae6fd; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
+    .item { background: #061424; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .item-title { font-weight: 700; color: #7dd3fc; font-size: 15px; }
+    .badge { background: #0c4a6e; color: #e0f2fe; font-size: 11px; padding: 2px 7px; border-radius: 6px; }
+    .item-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 13px; color: #cbd5e1; }
+    .pvr { color: var(--neon); font-weight: 700; font-size: 14px; }
+    .empty { text-align: center; color: #64748b; font-size: 13px; padding: 14px 0; }
+    #folha-oficial { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body { background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important; }
+      .header, .card { display: none !important; }
+      #folha-oficial { display: block !important; font-family: Arial, Helvetica, sans-serif; color: #000; width: 100%; }
+      .of-topo { text-align: center; margin-bottom: 8px; }
+      .of-topo img { width: 64px; height: auto; margin-bottom: 3px; mix-blend-mode: multiply; }
+      .of-rep { font-size: 15px; font-weight: 800; margin: 2px 0; }
+      .of-gov { font-size: 11.5px; font-weight: 700; margin: 1px 0; }
+      .of-gab { font-size: 10.5px; font-weight: 700; margin: 1px 0 6px; }
+      .of-titulo { font-size: 19px; font-weight: 800; color: #0b2545; margin: 3px 0; }
+      .of-faixa {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        font-size: 10.5px; font-weight: 700; color: #0b2545; margin: 4px 0 8px;
+      }
+      .of-faixa::before, .of-faixa::after {
+        content: ""; height: 3px; width: 120px; background: linear-gradient(90deg, #0b2545, #d4a017);
+      }
+      .of-meta { border: 1px solid #334155; background: #f8fafc; padding: 6px 10px; font-size: 10.5px; margin-bottom: 8px; }
+      .of-meta div { margin: 2px 0; }
+      .of-tabela { width: 100%; border-collapse: collapse; font-size: 9px; }
+      .of-tabela th { background: #e2e8f0; border: 1px solid #334155; padding: 4px; text-align: center; font-weight: 700; }
+      .of-tabela td { border: 1px solid #475569; padding: 3.5px 4px; text-align: right; }
+      .of-tabela td.esq { text-align: left; }
+      .of-tabela td.cen { text-align: center; }
+      .of-assinaturas { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 24px; font-size: 9.5px; font-weight: 700; gap: 18px; }
+      .of-ass-col { flex: 1; border-bottom: 1px solid #000; padding-bottom: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>PRECO FACIL</h1>
+    <p>Calculo rapido - D.T. 20% + Margem</p>
+  </div>
+  <div class="card">
+    <div class="grid" style="margin-bottom: 10px;">
+      <div class="full"><label>Empresa</label><input id="empresa" type="text" /></div>
+      <div><label>NIF</label><input id="nif" type="text" /></div>
+      <div><label>Ref. Folha</label><input id="refFolha" type="text" /></div>
+    </div>
+    <div class="grid">
+      <div><label>N.o Factura</label><input id="factura" type="text" /></div>
+      <div>
+        <label>Margem (%)</label>
+        <select id="margem"><option value="20">20%</option><option value="25">25%</option></select>
+      </div>
+      <div class="full"><label>Mercadoria</label><input id="mercadoria" type="text" /></div>
+      <div><label>QTD</label><input id="qtd" type="number" inputmode="decimal" /></div>
+      <div><label>UNID</label><input id="unid" type="number" inputmode="decimal" /></div>
+      <div class="full"><label>Preco de Compra (Kz)</label><input id="compra" type="number" inputmode="decimal" step="0.01" /></div>
+    </div>
+    <button class="btn btn-primary" onclick="adicionarProduto()">+ Adicionar Produto</button>
+  </div>
+  <div class="card">
+    <div class="summary" id="resumo"><span>Itens: 0</span><span>Compra: 0,00</span><span>P.V.G: 0,00</span></div>
+    <div id="lista"><div class="empty">Nenhum item lancado ainda.</div></div>
+    <button class="btn btn-pdf" onclick="gerarFolhaPDF()">Gerar Folha (.PDF)</button>
+    <button class="btn btn-danger" onclick="limparTudo()">Limpar Lista</button>
+  </div>
+  <div id="folha-oficial">
+    <div class="of-topo">
+      <img src="assets/emblema.jpg" alt="Insignia da Republica de Angola" />
+      <div class="of-rep">REPUBLICA DE ANGOLA</div>
+      <div class="of-gov">GOVERNO PROVINCIAL DA LUNDA-NORTE</div>
+      <div class="of-gab">GABINETE PROVINCIAL PARA O DESENVOLVIMENTO ECONOMICO INTEGRADO</div>
+      <div class="of-titulo">FOLHA DE CALCULO DE PRECOS</div>
+      <div class="of-faixa">PRECO FACIL - EVITE MULTAS E MANTENHA A CONFORMIDADE</div>
+    </div>
+    <div class="of-meta">
+      <div><strong>EMPRESA:</strong> <span id="of-empresa">-</span></div>
+      <div><strong>NIF:</strong> <span id="of-nif">-</span></div>
+      <div><strong>REF. FOLHA:</strong> <span id="of-ref">-</span></div>
+    </div>
+    <table class="of-tabela">
+      <thead>
+        <tr>
+          <th>N.o FACTURA</th><th>MERCADORIAS</th><th>QTD</th><th>KGS</th><th>UNID</th>
+          <th>PRECO<br>COMPRA</th><th>ENCARGOS<br>20%</th><th>P.C.A</th><th>MARGEM</th>
+          <th>VALOR</th><th>P.V.G</th><th>P.V.R</th>
+        </tr>
+      </thead>
+      <tbody id="of-tbody"></tbody>
+    </table>
+    <div class="of-assinaturas">
+      <div class="of-ass-col">ELABORADO POR:</div>
+      <div class="of-ass-col">CONFERENTE:</div>
+      <div class="of-ass-col">APROVADO<br>COORDENADOR DA COMISSAO:</div>
+    </div>
+  </div>
+  <script>
+    const fmt = (n) => Number(n || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let itens = JSON.parse(localStorage.getItem('preco_facil_itens') || '[]');
+    function adicionarProduto() {
+      const factura = document.getElementById('factura').value.trim();
+      const mercadoria = document.getElementById('mercadoria').value.trim();
+      const qtd = parseFloat(document.getElementById('qtd').value) || 0;
+      const unid = parseFloat(document.getElementById('unid').value) || 0;
+      const compra = parseFloat(document.getElementById('compra').value) || 0;
+      const margemPct = parseFloat(document.getElementById('margem').value) || 20;
+      if (!mercadoria || unid <= 0 || compra <= 0) { alert('Preencha Mercadoria, UNID (> 0) e Preco de Compra (> 0).'); return; }
+      const encargos = compra * 0.20, pca = compra + encargos, valorMargem = pca * (margemPct / 100), pvg = pca + valorMargem, pvr = pvg / unid;
+      itens.unshift({ id: Date.now(), factura: factura || '-', mercadoria, qtd, unid, compra, encargos, pca, margemPct, valorMargem, pvg, pvr });
+      localStorage.setItem('preco_facil_itens', JSON.stringify(itens));
+      document.getElementById('mercadoria').value = ''; document.getElementById('qtd').value = '';
+      document.getElementById('unid').value = ''; document.getElementById('compra').value = '';
+      renderizar();
+    }
+    function remover(id) { itens = itens.filter(i => i.id !== id); localStorage.setItem('preco_facil_itens', JSON.stringify(itens)); renderizar(); }
+    function limparTudo() { if (!itens.length || !confirm('Apagar todos os itens?')) return; itens = []; localStorage.removeItem('preco_facil_itens'); renderizar(); }
+    function gerarFolhaPDF() {
+      if (!itens.length) { alert('Adicione pelo menos um produto antes de gerar a folha.'); return; }
+      document.getElementById('of-empresa').textContent = document.getElementById('empresa').value.trim() || '-';
+      document.getElementById('of-nif').textContent = document.getElementById('nif').value.trim() || '-';
+      document.getElementById('of-ref').textContent = document.getElementById('refFolha').value.trim() || 'PF-2026-12-001';
+      document.getElementById('of-tbody').innerHTML = [...itens].reverse().map(i => `
+        <tr>
+          <td class="esq">${i.factura}</td><td class="esq">${i.mercadoria}</td>
+          <td class="cen">${i.qtd > 0 ? i.qtd : '-'}</td><td class="cen">-</td><td class="cen">${i.unid}</td>
+          <td>${fmt(i.compra)}</td><td>${fmt(i.encargos)}</td><td>${fmt(i.pca)}</td>
+          <td class="cen">${i.margemPct}%</td><td>${fmt(i.valorMargem)}</td><td>${fmt(i.pvg)}</td><td><strong>${fmt(i.pvr)}</strong></td>
+        </tr>`).join('');
+      window.print();
+    }
+    function renderizar() {
+      const lista = document.getElementById('lista'), resumo = document.getElementById('resumo');
+      resumo.innerHTML = `<span><strong>Itens:</strong> ${itens.length}</span><span><strong>Compra:</strong> ${fmt(itens.reduce((s,i)=>s+i.compra,0))}</span><span><strong>P.V.G:</strong> ${fmt(itens.reduce((s,i)=>s+i.pvg,0))}</span>`;
+      if (!itens.length) { lista.innerHTML = '<div class="empty">Nenhum item lancado ainda.</div>'; return; }
+      lista.innerHTML = itens.map(i => `
+        <div class="item">
+          <div class="item-top"><span class="item-title">${i.mercadoria}</span><span class="badge">${i.factura}</span></div>
+          <div class="item-grid">
+            <span>QTD: ${i.qtd} | UNID: ${i.unid}</span><span>Compra: ${fmt(i.compra)}</span>
+            <span>Encargos (20%): ${fmt(i.encargos)}</span><span>P.C.A: ${fmt(i.pca)}</span>
+            <span>Margem (${i.margemPct}%): ${fmt(i.valorMargem)}</span><span>P.V.G: ${fmt(i.pvg)}</span>
+            <span class="pvr">P.V.R: ${fmt(i.pvr)} Kz</span>
+            <span style="text-align:right;"><a href="#" style="color:#f87171;text-decoration:none;" onclick="remover(${i.id});return false;">Remover</a></span>
+          </div>
+        </div>`).join('');
+    }
+    renderizar();
+  </script>
+</body>
+</html>

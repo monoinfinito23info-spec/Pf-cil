@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Preco Facil</string>
+    <string name="title_activity_main">Preco Facil</string>
+    <string name="package_name">com.monoinfinito.precofacil</string>
+    <string name="custom_url_scheme">com.monoinfinito.precofacil</string>
+</resources>
