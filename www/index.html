@@ -127,7 +127,7 @@
   <div class="card">
     <div class="summary" id="resumo"><span>Itens: 0</span><span>Compra: 0,00</span><span>P.V.G: 0,00</span></div>
     <div id="lista"><div class="empty">Nenhum item lancado ainda.</div></div>
-    <button class="btn btn-pdf" onclick="gerarFolhaPDF()">Gerar Folha (.PDF)</button>
+    <button class="btn btn-pdf" onclick="if(window.exportarFolhaPdfReal){window.exportarFolhaPdfReal();}else{gerarFolhaPDF();}">Gerar Folha (.PDF)</button>
     <button class="btn btn-danger" onclick="limparTudo()">Limpar Lista</button>
   </div>
   <div id="folha-oficial">
@@ -398,11 +398,7 @@
     renderizar();
     }
 
-    function gerarFolhaPDF() {
-      if (!itens.length) {
-        alert('Adicione pelo menos um produto antes de gerar a folha.');
-        return;
-      }
+    function gerarFolhaPDF() { if (window.exportarFolhaPdfReal) { return window.exportarFolhaPdfReal(); } alert('Funcao de PDF nao carregada.'); }
       document.getElementById('of-empresa').textContent = document.getElementById('empresa').value.trim();
       document.getElementById('of-nif').textContent = document.getElementById('nif').value.trim();
       document.getElementById('of-ref').textContent = document.getElementById('refFolha').value.trim();
