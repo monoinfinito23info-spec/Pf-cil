@@ -73,9 +73,37 @@
       .of-assinaturas { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 24px; font-size: 9.5px; font-weight: 700; gap: 18px; }
       .of-ass-col { flex: 1; border-bottom: 1px solid #000; padding-bottom: 3px; }
     }
+      #licenca-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #07192d; color: #f0f9ff;
+      display: flex; align-items: center; justify-content: center; padding: 18px;
+    }
+    .lic-box {
+      width: 100%; max-width: 420px; background: #0e2a47;
+      border: 1px solid #38bdf8; border-radius: 14px; padding: 18px;
+    }
+    .lic-box h2 { margin: 0 0 6px; color: #7dd3fc; font-size: 20px; text-align: center; }
+    .lic-box p { margin: 0 0 12px; color: #93c5fd; font-size: 13px; text-align: center; }
+    .lic-id {
+      background: #061424; border: 1px dashed #38bdf8; border-radius: 8px;
+      padding: 10px; font-family: monospace; font-size: 15px; text-align: center;
+      color: #22c55e; margin-bottom: 12px; user-select: all;
+    }
+    .lic-msg { margin-top: 10px; font-size: 13px; color: #fca5a5; min-height: 18px; text-align: center; }
   </style>
 </head>
 <body>
+  <div id="licenca-overlay">
+    <div class="lic-box">
+      <h2>ATIVACAO UNICA</h2>
+      <p>Envie o ID abaixo para gerar a sua chave do Preco Facil.</p>
+      <div class="lic-id" id="dev-id-box">A gerar...</div>
+      <label for="chave-input">Chave de Ativacao (XXXX-XXXX-XXXX-XXXX)</label>
+      <input id="chave-input" type="text" autocomplete="off" placeholder="Ex: 1A2B-3C4D-5E6F-7A8B" />
+      <button class="btn btn-pdf" onclick="ativarLicenca()">Ativar Aplicacao</button>
+      <div class="lic-msg" id="lic-msg"></div>
+    </div>
+  </div>
   <div class="header">
     <h1>PRECO FACIL</h1>
     <p>Calculo rapido - Encargos 20% + Margem opcional (padrao 20%)</p>
@@ -105,11 +133,11 @@
   <div id="folha-oficial">
     <div class="of-topo">
       <img src="assets/emblema.jpg" alt="Insignia da Republica de Angola" />
-      <div class="of-rep">REPUBLICA DE ANGOLA</div>
+      <div class="of-rep">REPÚBLICA DE ANGOLA</div>
       <div class="of-gov">GOVERNO PROVINCIAL DA LUNDA-NORTE</div>
-      <div class="of-gab">GABINETE PROVINCIAL PARA O DESENVOLVIMENTO ECONOMICO INTEGRADO</div>
-      <div class="of-titulo">FOLHA DE CALCULO DE PRECOS</div>
-      <div class="of-faixa">PRECO FACIL - EVITE MULTAS E MANTENHA A CONFORMIDADE</div>
+      <div class="of-gab">GABINETE PROVINCIAL PARA O DESENVOLVIMENTO ECONÓMICO INTEGRADO</div>
+      <div class="of-titulo">FOLHA DE CÁLCULO DE PREÇOS</div>
+      <div class="of-faixa">PREÇO FÁCIL • EVITE MULTAS E MANTENHA A CONFORMIDADE</div>
     </div>
     <div class="of-meta">
       <div><strong>EMPRESA:</strong> <span id="of-empresa"></span></div>
@@ -168,20 +196,206 @@
       });
       localStorage.setItem('preco_facil_itens', JSON.stringify(itens));
       limparCamposOperacao();
-      renderizar();
+          const LIC_SECRET = "MONO_INFINITO_PF_SECRET_2026_ALTERAR";
+    const DEV_KEY_STORAGE = "pf_device_id_v1";
+    const LIC_ACTIVE_STORAGE = "pf_license_active_v1";
+    const LIC_USED_STORAGE = "pf_used_keys_v1";
+
+    function obterDeviceId() {
+      let id = localStorage.getItem(DEV_KEY_STORAGE);
+      if (!id) {
+        const rand = Array.from(crypto.getRandomValues(new Uint8Array(4)))
+          .map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+        id = "PF-" + rand;
+        localStorage.setItem(DEV_KEY_STORAGE, id);
+      }
+      return id;
+    }
+
+    async function calcularChaveEsperada(deviceId) {
+      const norm = deviceId.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw", enc.encode(LIC_SECRET),
+        { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+      );
+      const sig = await crypto.subtle.sign("HMAC", key, enc.encode("PFACIL:" + norm));
+      const hex = Array.from(new Uint8Array(sig))
+        .map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+      const bloco = hex.slice(0, 16);
+      return bloco.match(/.{1,4}/g).join("-");
+    }
+
+    async function ativarLicenca() {
+      const msg = document.getElementById("lic-msg");
+      const input = document.getElementById("chave-input").value.trim().toUpperCase();
+      const devId = obterDeviceId();
+      const usadas = JSON.parse(localStorage.getItem(LIC_USED_STORAGE) || "[]");
+
+      if (!input) { msg.textContent = "Introduza a chave de ativacao."; return; }
+      if (usadas.includes(input)) { msg.textContent = "Esta chave ja foi utilizada."; return; }
+
+      const esperada = await calcularChaveEsperada(devId);
+      if (input !== esperada) { msg.textContent = "Chave invalida para este dispositivo."; return; }
+
+      usadas.push(input);
+      localStorage.setItem(LIC_USED_STORAGE, JSON.stringify(usadas));
+      localStorage.setItem(LIC_ACTIVE_STORAGE, JSON.stringify({ devId, chave: input, data: new Date().toISOString() }));
+      verificarLicenca();
+    }
+
+    function verificarLicenca() {
+      const devId = obterDeviceId();
+      document.getElementById("dev-id-box").textContent = devId;
+      const overlay = document.getElementById("licenca-overlay");
+      try {
+        const ativa = JSON.parse(localStorage.getItem(LIC_ACTIVE_STORAGE) || "null");
+        if (ativa && ativa.devId === devId && ativa.chave) {
+          overlay.style.display = "none";
+          return;
+        }
+      } catch (_) {}
+      overlay.style.display = "flex";
+    }
+    verificarLicenca();
+    renderizar();
     }
 
     function remover(id) {
       itens = itens.filter(i => i.id !== id);
       localStorage.setItem('preco_facil_itens', JSON.stringify(itens));
-      renderizar();
+          const LIC_SECRET = "MONO_INFINITO_PF_SECRET_2026_ALTERAR";
+    const DEV_KEY_STORAGE = "pf_device_id_v1";
+    const LIC_ACTIVE_STORAGE = "pf_license_active_v1";
+    const LIC_USED_STORAGE = "pf_used_keys_v1";
+
+    function obterDeviceId() {
+      let id = localStorage.getItem(DEV_KEY_STORAGE);
+      if (!id) {
+        const rand = Array.from(crypto.getRandomValues(new Uint8Array(4)))
+          .map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+        id = "PF-" + rand;
+        localStorage.setItem(DEV_KEY_STORAGE, id);
+      }
+      return id;
+    }
+
+    async function calcularChaveEsperada(deviceId) {
+      const norm = deviceId.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw", enc.encode(LIC_SECRET),
+        { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+      );
+      const sig = await crypto.subtle.sign("HMAC", key, enc.encode("PFACIL:" + norm));
+      const hex = Array.from(new Uint8Array(sig))
+        .map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+      const bloco = hex.slice(0, 16);
+      return bloco.match(/.{1,4}/g).join("-");
+    }
+
+    async function ativarLicenca() {
+      const msg = document.getElementById("lic-msg");
+      const input = document.getElementById("chave-input").value.trim().toUpperCase();
+      const devId = obterDeviceId();
+      const usadas = JSON.parse(localStorage.getItem(LIC_USED_STORAGE) || "[]");
+
+      if (!input) { msg.textContent = "Introduza a chave de ativacao."; return; }
+      if (usadas.includes(input)) { msg.textContent = "Esta chave ja foi utilizada."; return; }
+
+      const esperada = await calcularChaveEsperada(devId);
+      if (input !== esperada) { msg.textContent = "Chave invalida para este dispositivo."; return; }
+
+      usadas.push(input);
+      localStorage.setItem(LIC_USED_STORAGE, JSON.stringify(usadas));
+      localStorage.setItem(LIC_ACTIVE_STORAGE, JSON.stringify({ devId, chave: input, data: new Date().toISOString() }));
+      verificarLicenca();
+    }
+
+    function verificarLicenca() {
+      const devId = obterDeviceId();
+      document.getElementById("dev-id-box").textContent = devId;
+      const overlay = document.getElementById("licenca-overlay");
+      try {
+        const ativa = JSON.parse(localStorage.getItem(LIC_ACTIVE_STORAGE) || "null");
+        if (ativa && ativa.devId === devId && ativa.chave) {
+          overlay.style.display = "none";
+          return;
+        }
+      } catch (_) {}
+      overlay.style.display = "flex";
+    }
+    verificarLicenca();
+    renderizar();
     }
 
     function limparTudo() {
       if (!itens.length || !confirm('Apagar todos os itens?')) return;
       itens = [];
       localStorage.removeItem('preco_facil_itens');
-      renderizar();
+          const LIC_SECRET = "MONO_INFINITO_PF_SECRET_2026_ALTERAR";
+    const DEV_KEY_STORAGE = "pf_device_id_v1";
+    const LIC_ACTIVE_STORAGE = "pf_license_active_v1";
+    const LIC_USED_STORAGE = "pf_used_keys_v1";
+
+    function obterDeviceId() {
+      let id = localStorage.getItem(DEV_KEY_STORAGE);
+      if (!id) {
+        const rand = Array.from(crypto.getRandomValues(new Uint8Array(4)))
+          .map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+        id = "PF-" + rand;
+        localStorage.setItem(DEV_KEY_STORAGE, id);
+      }
+      return id;
+    }
+
+    async function calcularChaveEsperada(deviceId) {
+      const norm = deviceId.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw", enc.encode(LIC_SECRET),
+        { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+      );
+      const sig = await crypto.subtle.sign("HMAC", key, enc.encode("PFACIL:" + norm));
+      const hex = Array.from(new Uint8Array(sig))
+        .map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+      const bloco = hex.slice(0, 16);
+      return bloco.match(/.{1,4}/g).join("-");
+    }
+
+    async function ativarLicenca() {
+      const msg = document.getElementById("lic-msg");
+      const input = document.getElementById("chave-input").value.trim().toUpperCase();
+      const devId = obterDeviceId();
+      const usadas = JSON.parse(localStorage.getItem(LIC_USED_STORAGE) || "[]");
+
+      if (!input) { msg.textContent = "Introduza a chave de ativacao."; return; }
+      if (usadas.includes(input)) { msg.textContent = "Esta chave ja foi utilizada."; return; }
+
+      const esperada = await calcularChaveEsperada(devId);
+      if (input !== esperada) { msg.textContent = "Chave invalida para este dispositivo."; return; }
+
+      usadas.push(input);
+      localStorage.setItem(LIC_USED_STORAGE, JSON.stringify(usadas));
+      localStorage.setItem(LIC_ACTIVE_STORAGE, JSON.stringify({ devId, chave: input, data: new Date().toISOString() }));
+      verificarLicenca();
+    }
+
+    function verificarLicenca() {
+      const devId = obterDeviceId();
+      document.getElementById("dev-id-box").textContent = devId;
+      const overlay = document.getElementById("licenca-overlay");
+      try {
+        const ativa = JSON.parse(localStorage.getItem(LIC_ACTIVE_STORAGE) || "null");
+        if (ativa && ativa.devId === devId && ativa.chave) {
+          overlay.style.display = "none";
+          return;
+        }
+      } catch (_) {}
+      overlay.style.display = "flex";
+    }
+    verificarLicenca();
+    renderizar();
     }
 
     function gerarFolhaPDF() {
@@ -220,6 +434,68 @@
     }
 
     limparCamposOperacao();
+        const LIC_SECRET = "MONO_INFINITO_PF_SECRET_2026_ALTERAR";
+    const DEV_KEY_STORAGE = "pf_device_id_v1";
+    const LIC_ACTIVE_STORAGE = "pf_license_active_v1";
+    const LIC_USED_STORAGE = "pf_used_keys_v1";
+
+    function obterDeviceId() {
+      let id = localStorage.getItem(DEV_KEY_STORAGE);
+      if (!id) {
+        const rand = Array.from(crypto.getRandomValues(new Uint8Array(4)))
+          .map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+        id = "PF-" + rand;
+        localStorage.setItem(DEV_KEY_STORAGE, id);
+      }
+      return id;
+    }
+
+    async function calcularChaveEsperada(deviceId) {
+      const norm = deviceId.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw", enc.encode(LIC_SECRET),
+        { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+      );
+      const sig = await crypto.subtle.sign("HMAC", key, enc.encode("PFACIL:" + norm));
+      const hex = Array.from(new Uint8Array(sig))
+        .map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+      const bloco = hex.slice(0, 16);
+      return bloco.match(/.{1,4}/g).join("-");
+    }
+
+    async function ativarLicenca() {
+      const msg = document.getElementById("lic-msg");
+      const input = document.getElementById("chave-input").value.trim().toUpperCase();
+      const devId = obterDeviceId();
+      const usadas = JSON.parse(localStorage.getItem(LIC_USED_STORAGE) || "[]");
+
+      if (!input) { msg.textContent = "Introduza a chave de ativacao."; return; }
+      if (usadas.includes(input)) { msg.textContent = "Esta chave ja foi utilizada."; return; }
+
+      const esperada = await calcularChaveEsperada(devId);
+      if (input !== esperada) { msg.textContent = "Chave invalida para este dispositivo."; return; }
+
+      usadas.push(input);
+      localStorage.setItem(LIC_USED_STORAGE, JSON.stringify(usadas));
+      localStorage.setItem(LIC_ACTIVE_STORAGE, JSON.stringify({ devId, chave: input, data: new Date().toISOString() }));
+      verificarLicenca();
+    }
+
+    function verificarLicenca() {
+      const devId = obterDeviceId();
+      document.getElementById("dev-id-box").textContent = devId;
+      const overlay = document.getElementById("licenca-overlay");
+      try {
+        const ativa = JSON.parse(localStorage.getItem(LIC_ACTIVE_STORAGE) || "null");
+        if (ativa && ativa.devId === devId && ativa.chave) {
+          overlay.style.display = "none";
+          return;
+        }
+      } catch (_) {}
+      overlay.style.display = "flex";
+    }
+    verificarLicenca();
     renderizar();
   </script>
 </body>
