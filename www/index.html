@@ -497,6 +497,36 @@
     }
     verificarLicenca();
     renderizar();
+      window.__pfGerarFolhaFallback = function() {
+      try {
+        const folha = document.getElementById("folha-oficial");
+        if (!folha) {
+          alert("Bloco da folha oficial nao encontrado.");
+          return;
+        }
+        if (typeof window.print === "function") {
+          window.print();
+        }
+      } catch (e) {
+        alert("Nao foi possivel abrir a folha: " + (e && e.message ? e.message : e));
+      }
+    };
   </script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+      const btns = Array.from(document.querySelectorAll("button"));
+      const alvo = btns.find(b => /pdf|folha|imprimir/i.test(b.textContent || ""));
+      if (alvo && !alvo.dataset.pfBound) {
+        alvo.dataset.pfBound = "1";
+        alvo.addEventListener("click", function() {
+          setTimeout(function() {
+            if (typeof window.print === "function") {
+              try { window.print(); } catch (_) { window.__pfGerarFolhaFallback && window.__pfGerarFolhaFallback(); }
+            }
+          }, 120);
+        });
+      }
+    });
+</script>
 </body>
 </html>
