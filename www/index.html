@@ -25,7 +25,7 @@
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .full { grid-column: span 2; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    input, select {
+    input {
       width: 100%; padding: 10px; border-radius: 8px;
       border: 1px solid var(--border); background: #061424; color: var(--text); font-size: 15px;
     }
@@ -78,24 +78,21 @@
 <body>
   <div class="header">
     <h1>PRECO FACIL</h1>
-    <p>Calculo rapido - D.T. 20% + Margem</p>
+    <p>Calculo rapido - Encargos 20% + Margem opcional (padrao 20%)</p>
   </div>
   <div class="card">
     <div class="grid" style="margin-bottom: 10px;">
-      <div class="full"><label>Empresa</label><input id="empresa" type="text" /></div>
-      <div><label>NIF</label><input id="nif" type="text" /></div>
-      <div><label>Ref. Folha</label><input id="refFolha" type="text" /></div>
+      <div class="full"><label>Empresa</label><input id="empresa" type="text" value="" autocomplete="off" /></div>
+      <div><label>NIF</label><input id="nif" type="text" value="" autocomplete="off" /></div>
+      <div><label>Ref. Folha</label><input id="refFolha" type="text" value="" autocomplete="off" /></div>
     </div>
     <div class="grid">
-      <div><label>N.o Factura</label><input id="factura" type="text" /></div>
-      <div>
-        <label>Margem (%)</label>
-        <select id="margem"><option value="20">20%</option><option value="25">25%</option></select>
-      </div>
-      <div class="full"><label>Mercadoria</label><input id="mercadoria" type="text" /></div>
-      <div><label>QTD</label><input id="qtd" type="number" inputmode="decimal" /></div>
-      <div><label>UNID</label><input id="unid" type="number" inputmode="decimal" /></div>
-      <div class="full"><label>Preco de Compra (Kz)</label><input id="compra" type="number" inputmode="decimal" step="0.01" /></div>
+      <div><label>N.o Factura</label><input id="factura" type="text" value="" autocomplete="off" /></div>
+      <div><label>Margem % (opcional, padrao 20)</label><input id="margem" type="number" inputmode="decimal" step="0.01" min="0" value="" autocomplete="off" /></div>
+      <div class="full"><label>Mercadoria</label><input id="mercadoria" type="text" value="" autocomplete="off" /></div>
+      <div><label>QTD</label><input id="qtd" type="number" inputmode="decimal" value="" autocomplete="off" /></div>
+      <div><label>UNID</label><input id="unid" type="number" inputmode="decimal" value="" autocomplete="off" /></div>
+      <div class="full"><label>Preco de Compra (Kz)</label><input id="compra" type="number" inputmode="decimal" step="0.01" value="" autocomplete="off" /></div>
     </div>
     <button class="btn btn-primary" onclick="adicionarProduto()">+ Adicionar Produto</button>
   </div>
@@ -115,9 +112,9 @@
       <div class="of-faixa">PRECO FACIL - EVITE MULTAS E MANTENHA A CONFORMIDADE</div>
     </div>
     <div class="of-meta">
-      <div><strong>EMPRESA:</strong> <span id="of-empresa">-</span></div>
-      <div><strong>NIF:</strong> <span id="of-nif">-</span></div>
-      <div><strong>REF. FOLHA:</strong> <span id="of-ref">-</span></div>
+      <div><strong>EMPRESA:</strong> <span id="of-empresa"></span></div>
+      <div><strong>NIF:</strong> <span id="of-nif"></span></div>
+      <div><strong>REF. FOLHA:</strong> <span id="of-ref"></span></div>
     </div>
     <table class="of-tabela">
       <thead>
@@ -138,44 +135,80 @@
   <script>
     const fmt = (n) => Number(n || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     let itens = JSON.parse(localStorage.getItem('preco_facil_itens') || '[]');
+
+    function limparCamposOperacao() {
+      ['factura', 'margem', 'mercadoria', 'qtd', 'unid', 'compra'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    }
+
     function adicionarProduto() {
       const factura = document.getElementById('factura').value.trim();
       const mercadoria = document.getElementById('mercadoria').value.trim();
       const qtd = parseFloat(document.getElementById('qtd').value) || 0;
       const unid = parseFloat(document.getElementById('unid').value) || 0;
       const compra = parseFloat(document.getElementById('compra').value) || 0;
-      const margemPct = parseFloat(document.getElementById('margem').value) || 20;
-      if (!mercadoria || unid <= 0 || compra <= 0) { alert('Preencha Mercadoria, UNID (> 0) e Preco de Compra (> 0).'); return; }
-      const encargos = compra * 0.20, pca = compra + encargos, valorMargem = pca * (margemPct / 100), pvg = pca + valorMargem, pvr = pvg / unid;
-      itens.unshift({ id: Date.now(), factura: factura || '-', mercadoria, qtd, unid, compra, encargos, pca, margemPct, valorMargem, pvg, pvr });
+      const margemRaw = document.getElementById('margem').value.trim();
+      const margemPct = margemRaw === '' ? 20 : parseFloat(margemRaw);
+
+      if (!mercadoria || unid <= 0 || compra <= 0 || Number.isNaN(margemPct) || margemPct < 0) {
+        alert('Preencha Mercadoria, UNID (> 0), Preco de Compra (> 0) e Margem valida (>= 0, ou vazia para 20%).');
+        return;
+      }
+
+      const encargos = compra * 0.20;
+      const pca = compra + encargos;
+      const valorMargem = pca * (margemPct / 100);
+      const pvg = pca + valorMargem;
+      const pvr = pvg / unid;
+
+      itens.unshift({
+        id: Date.now(), factura: factura || '', mercadoria, qtd, unid,
+        compra, encargos, pca, margemPct, valorMargem, pvg, pvr
+      });
       localStorage.setItem('preco_facil_itens', JSON.stringify(itens));
-      document.getElementById('mercadoria').value = ''; document.getElementById('qtd').value = '';
-      document.getElementById('unid').value = ''; document.getElementById('compra').value = '';
+      limparCamposOperacao();
       renderizar();
     }
-    function remover(id) { itens = itens.filter(i => i.id !== id); localStorage.setItem('preco_facil_itens', JSON.stringify(itens)); renderizar(); }
-    function limparTudo() { if (!itens.length || !confirm('Apagar todos os itens?')) return; itens = []; localStorage.removeItem('preco_facil_itens'); renderizar(); }
+
+    function remover(id) {
+      itens = itens.filter(i => i.id !== id);
+      localStorage.setItem('preco_facil_itens', JSON.stringify(itens));
+      renderizar();
+    }
+
+    function limparTudo() {
+      if (!itens.length || !confirm('Apagar todos os itens?')) return;
+      itens = [];
+      localStorage.removeItem('preco_facil_itens');
+      renderizar();
+    }
+
     function gerarFolhaPDF() {
-      if (!itens.length) { alert('Adicione pelo menos um produto antes de gerar a folha.'); return; }
-      document.getElementById('of-empresa').textContent = document.getElementById('empresa').value.trim() || '-';
-      document.getElementById('of-nif').textContent = document.getElementById('nif').value.trim() || '-';
-      document.getElementById('of-ref').textContent = document.getElementById('refFolha').value.trim() || 'PF-2026-12-001';
+      if (!itens.length) {
+        alert('Adicione pelo menos um produto antes de gerar a folha.');
+        return;
+      }
+      document.getElementById('of-empresa').textContent = document.getElementById('empresa').value.trim();
+      document.getElementById('of-nif').textContent = document.getElementById('nif').value.trim();
+      document.getElementById('of-ref').textContent = document.getElementById('refFolha').value.trim();
       document.getElementById('of-tbody').innerHTML = [...itens].reverse().map(i => `
         <tr>
           <td class="esq">${i.factura}</td><td class="esq">${i.mercadoria}</td>
-          <td class="cen">${i.qtd > 0 ? i.qtd : '-'}</td><td class="cen">-</td><td class="cen">${i.unid}</td>
+          <td class="cen">${i.qtd > 0 ? i.qtd : ''}</td><td class="cen"></td><td class="cen">${i.unid}</td>
           <td>${fmt(i.compra)}</td><td>${fmt(i.encargos)}</td><td>${fmt(i.pca)}</td>
           <td class="cen">${i.margemPct}%</td><td>${fmt(i.valorMargem)}</td><td>${fmt(i.pvg)}</td><td><strong>${fmt(i.pvr)}</strong></td>
         </tr>`).join('');
       window.print();
     }
+
     function renderizar() {
       const lista = document.getElementById('lista'), resumo = document.getElementById('resumo');
       resumo.innerHTML = `<span><strong>Itens:</strong> ${itens.length}</span><span><strong>Compra:</strong> ${fmt(itens.reduce((s,i)=>s+i.compra,0))}</span><span><strong>P.V.G:</strong> ${fmt(itens.reduce((s,i)=>s+i.pvg,0))}</span>`;
       if (!itens.length) { lista.innerHTML = '<div class="empty">Nenhum item lancado ainda.</div>'; return; }
       lista.innerHTML = itens.map(i => `
         <div class="item">
-          <div class="item-top"><span class="item-title">${i.mercadoria}</span><span class="badge">${i.factura}</span></div>
+          <div class="item-top"><span class="item-title">${i.mercadoria}</span><span class="badge">${i.factura || '-'}</span></div>
           <div class="item-grid">
             <span>QTD: ${i.qtd} | UNID: ${i.unid}</span><span>Compra: ${fmt(i.compra)}</span>
             <span>Encargos (20%): ${fmt(i.encargos)}</span><span>P.C.A: ${fmt(i.pca)}</span>
@@ -185,6 +218,8 @@
           </div>
         </div>`).join('');
     }
+
+    limparCamposOperacao();
     renderizar();
   </script>
 </body>
