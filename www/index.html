@@ -524,5 +524,33 @@
       }
     });
 </script>
+<script>
+(function() {
+  function garantirIdDispositivo() {
+    try {
+      var el = document.querySelector("[id*='device'], [id*='id-dispositivo'], [id*='cod-dispositivo']");
+      var alvo = el || Array.from(document.querySelectorAll("div,span,p,code")).find(function(n){ return /A gerar/i.test(n.textContent || ""); });
+      if (!alvo) return;
+      if (!/PF-[A-Z0-9]{8}/i.test(alvo.textContent || "")) {
+        var salvo = localStorage.getItem("pf_device_id_v1");
+        if (!salvo) {
+          var hex = "";
+          for (var i = 0; i < 8; i++) {
+            hex += Math.floor(Math.random() * 16).toString(16).toUpperCase();
+          }
+          salvo = "PF-" + hex;
+          localStorage.setItem("pf_device_id_v1", salvo);
+        }
+        alvo.textContent = salvo;
+      }
+    } catch (_) {}
+  }
+  document.addEventListener("DOMContentLoaded", function() {
+    garantirIdDispositivo();
+    setTimeout(garantirIdDispositivo, 400);
+  });
+  window.addEventListener("load", garantirIdDispositivo);
+})();
+</script>
 </body>
 </html>
