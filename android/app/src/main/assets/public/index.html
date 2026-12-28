@@ -416,7 +416,7 @@
       try { const elMeta = document.getElementById("of-meta-rodape");
       if (elMeta) {
         const dev = typeof obterDeviceId === "function" ? obterDeviceId() : "";
-        elMeta.textContent = "Emitido em: " + new Date().toLocaleString("pt-PT") + (dev ? " | Dispositivo: " + dev : ""); } catch (_) { if (typeof elMeta !== "undefined" && elMeta) elMeta.textContent = "Emitido em: " + new Date().toLocaleString("pt-PT"); }
+        elMeta.textContent = "Emitido em: " + new Date().toLocaleString("pt-PT") + (dev ? " | Dispositivo: " + dev : ""); 
       }
 
       const folha = document.getElementById("folha-oficial");
