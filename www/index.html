@@ -160,6 +160,62 @@
     font-variant-numeric: tabular-nums;
   }
 </style>
+
+<style id="pf-abas-app-v2">
+  .pf-abas-wrap {
+    margin-top: 14px;
+    background: #091b2e;
+    border: 1px solid #1e3a5f;
+    border-radius: 14px;
+    padding: 10px;
+  }
+  .pf-aba-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .pf-aba-btn {
+    appearance: none;
+    border: 1px solid #26486e;
+    background: #0d2238;
+    color: #cbd5e1;
+    border-radius: 10px;
+    padding: 9px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pf-aba-btn.ativa, .pf-aba-btn[aria-selected="true"] {
+    background: #0ea5e9;
+    color: #051320;
+    border-color: #38bdf8;
+  }
+  .pf-aba-painel {
+    display: none;
+    background: #0d2238;
+    color: #e2e8f0;
+    border: 1px solid #1e3a5f;
+    border-radius: 12px;
+    padding: 12px;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+  .pf-aba-painel.ativa {
+    display: block;
+  }
+  .pf-aba-painel h3, .pf-aba-painel h4, .pf-aba-painel strong {
+    color: #7dd3fc;
+  }
+  .pf-aba-painel small {
+    color: #94a3b8;
+  }
+</style>
 </head>
 <body>
 
@@ -782,6 +838,66 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
     document.addEventListener("DOMContentLoaded", init);
   } else {
     init();
+  }
+})();
+</script>
+
+<script id="pf-abas-controller-v2">
+(function () {
+  function setupTabs() {
+    const row = document.querySelector(".pf-aba-row");
+    const btns = [...document.querySelectorAll(".pf-aba-btn[data-pf-aba]")];
+    const paineis = [...document.querySelectorAll(".pf-aba-painel")];
+    if (!btns.length || !paineis.length) return;
+
+    if (row && row.parentElement && !row.parentElement.classList.contains("pf-abas-wrap")) {
+      const wrap = document.createElement("div");
+      wrap.className = "pf-abas-wrap";
+      row.parentNode.insertBefore(wrap, row);
+      wrap.appendChild(row);
+      paineis.forEach((pnl) => wrap.appendChild(pnl));
+    }
+
+    function ativar(alvoId, fecharSeJaAtiva) {
+      const atual = document.querySelector(".pf-aba-painel.ativa");
+      if (fecharSeJaAtiva && atual && atual.id === alvoId) {
+        atual.classList.remove("ativa");
+        btns.forEach((b) => {
+          b.classList.remove("ativa");
+          b.setAttribute("aria-selected", "false");
+        });
+        return;
+      }
+      btns.forEach((b) => {
+        const isTarget = b.dataset.pfAba === alvoId;
+        b.classList.toggle("ativa", isTarget);
+        b.setAttribute("aria-selected", isTarget ? "true" : "false");
+      });
+      paineis.forEach((pnl) => {
+        pnl.classList.toggle("ativa", pnl.id === alvoId);
+      });
+    }
+
+    btns.forEach((btn) => {
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ativar(btn.dataset.pfAba, true);
+      }, true);
+    });
+
+    // Inicia recolhido para manter o foco no calculo de precos
+    paineis.forEach((pnl) => pnl.classList.remove("ativa"));
+    btns.forEach((b) => {
+      b.classList.remove("ativa");
+      b.setAttribute("aria-selected", "false");
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupTabs);
+  } else {
+    setupTabs();
   }
 })();
 </script>
