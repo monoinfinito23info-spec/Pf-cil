@@ -410,201 +410,25 @@
     const LIC_USED_STORAGE = "pf_used_keys_v1";
     let itens = JSON.parse(localStorage.getItem("preco_facil_itens") || "[]");
 
-    function fmtKz(v) { return Number(v || 0).toFixed(2).replace(".", ",") + " Kz"; }
-
-    function obterDeviceId() {
-      let id = localStorage.getItem(LIC_DEV_STORAGE);
-      if (!id) {
-        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        let p1 = "", p2 = "";
-        for (let i = 0; i < 4; i++) p1 += chars[Math.floor(Math.random() * chars.length)];
-        for (let i = 0; i < 4; i++) p2 += chars[Math.floor(Math.random() * chars.length)];
-        id = "PF-" + p1 + "-" + p2;
-        localStorage.setItem(LIC_DEV_STORAGE, id);
-      }
-      return id;
-    }
-
-    async function calcularChaveEsperada(deviceId) {
-      const norm = deviceId.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-      const enc = new TextEncoder();
-      const key = await crypto.subtle.importKey("raw", enc.encode(LIC_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-      const sig = await crypto.subtle.sign("HMAC", key, enc.encode("PFACIL:" + norm));
-      const hex = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
-      return hex.slice(0, 16).match(/.{1,4}/g).join("-");
-    }
-
-    async function ativarLicenca() {
-      const msg = document.getElementById("lic-msg");
-      const input = document.getElementById("chave-input").value.trim().toUpperCase();
-      const devId = obterDeviceId();
-      const usadas = JSON.parse(localStorage.getItem(LIC_USED_STORAGE) || "[]");
-      if (!input) { msg.textContent = "Introduza a chave de ativacao."; return; }
-      if (usadas.includes(input)) { msg.textContent = "Esta chave ja foi utilizada."; return; }
-      const esperada = await calcularChaveEsperada(devId);
-      if (input !== esperada) { msg.textContent = "Chave invalida para este dispositivo."; return; }
-      usadas.push(input);
-      localStorage.setItem(LIC_USED_STORAGE, JSON.stringify(usadas));
-      localStorage.setItem(LIC_ACTIVE_STORAGE, JSON.stringify({ devId, chave: input }));
-      msg.textContent = "";
-      verificarLicenca();
-    }
-
-    function verificarLicenca() {
-      const devId = obterDeviceId();
-      document.getElementById("dev-id-box").textContent = devId;
-      const overlay = document.getElementById("licenca-overlay");
-      try {
-        const ativa = JSON.parse(localStorage.getItem(LIC_ACTIVE_STORAGE) || "null");
-        if (ativa && ativa.devId === devId && ativa.chave) { overlay.style.display = "none"; return; }
-      } catch (_) {}
-      overlay.style.display = "flex";
-    }
-
-    function adicionarItem() {
-      const desc = document.getElementById("desc").value.trim() || "Mercadoria";
-      const factura = document.getElementById("numFactura").value.trim() || "-";
-      const qtd = Math.max(1, parseInt(document.getElementById("qtd").value, 10) || 1);
-      const unid = Math.max(1, parseInt(document.getElementById("unidades").value, 10) || 1);
-      const compra = parseFloat(document.getElementById("compra").value) || 0;
-      const margemPct = parseFloat(document.getElementById("margem").value);
-      const margem = Number.isNaN(margemPct) ? 20 : margemPct;
-      const encargos = compra * 0.2;
-      const pca = compra + encargos;
-      const valorMargem = pca * (margem / 100);
-      const pvg = pca + valorMargem;
-      const pvr = pvg / unid;
-      itens.push({ id: Date.now(), desc, factura, qtd, unid, compra, encargos, pca, margem, valorMargem, pvg, pvr });
-      localStorage.setItem("preco_facil_itens", JSON.stringify(itens));
-      renderizar();
-    }
-
-    function remover(id) {
-      itens = itens.filter(i => i.id !== id);
-      localStorage.setItem("preco_facil_itens", JSON.stringify(itens));
-      renderizar();
-    }
-
-    function limparLista() {
-      itens = [];
-      localStorage.setItem("preco_facil_itens", JSON.stringify(itens));
-      renderizar();
-    }
-
-    function renderizar() {
-      const resumo = document.getElementById("resumo");
-      const lista = document.getElementById("lista");
-      const totalCompra = itens.reduce((s, i) => s + i.compra, 0);
-      const totalPvg = itens.reduce((s, i) => s + i.pvg, 0);
-      resumo.innerHTML = "<span>Itens: " + itens.length + "</span><span>Compra: " + fmtKz(totalCompra) + "</span><span>P.V.G: " + fmtKz(totalPvg) + "</span>";
-      lista.innerHTML = itens.map(i =>
-        "<div class='item-card'>" +
-          "<div class='item-top'><span>" + i.desc + "</span><span>" + i.factura + "</span></div>" +
-          "<div class='item-grid'>" +
-            "<div>QTD: " + i.qtd + " | UNID: " + i.unid + "</div>" +
-            "<div>Compra: " + fmtKz(i.compra) + "</div>" +
-            "<div>Encargos (20%): " + fmtKz(i.encargos) + "</div>" +
-            "<div>P.C.A: " + fmtKz(i.pca) + "</div>" +
-            "<div>Margem (" + i.margem + "%): " + fmtKz(i.valorMargem) + "</div>" +
-            "<div>P.V.G: " + fmtKz(i.pvg) + "</div>" +
-          "</div>" +
-          "<div class='item-foot'><span>P.V.R: " + fmtKz(i.pvr) + "</span><button type='button' class='btn-red btn-sm' onclick='remover(" + i.id + ")'>Remover</button></div>" +
-        "</div>"
-      ).join("");
-    }
-
-    async function gerarFolhaPDF() {
-      document.getElementById("of-empresa").textContent = document.getElementById("empresa").value.trim();
-      document.getElementById("of-nif").textContent = document.getElementById("nif").value.trim();
-      document.getElementById("of-ref").textContent = document.getElementById("refFolha").value.trim();
-      const elFact = document.getElementById("of-factura"); if (elFact) elFact.textContent = document.getElementById("numFactura")?.value.trim() || "-";
-      document.getElementById("of-tbody").innerHTML = itens.map(i =>
-    "<tr>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + (i.factura || "-") + "</td>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + i.desc + "</td>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + i.qtd + "</td>" +
-      "<td style='border:1px solid #000;padding:4px;'></td>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + i.unid + "</td>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.compra) + "</td>" +
-      "<td style='border:1px solid #000;padding:4px;'>20%</td>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.encargos) + "</td>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.pca) + "</td>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.valorMargem) + "</td>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + i.margem + "%</td>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.pvg) + "</td>" +
-      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.pvr) + "</td>" +
-    "</tr>"
-  ).join("");
-
-      
-      const elFoot = document.getElementById("of-tfoot");
-      if (elFoot) {
-        const totCompra = itens.reduce((s, i) => s + (Number(i.compra) || 0), 0);
-        const totEnc = itens.reduce((s, i) => s + (Number(i.encargos) || 0), 0);
-        const totPca = itens.reduce((s, i) => s + (Number(i.pca) || 0), 0);
-        const totMarg = itens.reduce((s, i) => s + (Number(i.valorMargem) || 0), 0);
-        const totPvg = itens.reduce((s, i) => s + (Number(i.pvg) || 0), 0);
-        elFoot.innerHTML = "<tr>" +
-          "<td colspan='5' style='border:1px solid #000;padding:4px;font-weight:700;'>TOTAIS (" + itens.length + " itens)</td>" +
-          "<td style='border:1px solid #000;padding:4px;font-weight:700;'>" + fmtKz(totCompra) + "</td>" +
-          "<td style='border:1px solid #000;padding:4px;'>-</td>" +
-          "<td style='border:1px solid #000;padding:4px;font-weight:700;'>" + fmtKz(totEnc) + "</td>" +
-          "<td style='border:1px solid #000;padding:4px;font-weight:700;'>" + fmtKz(totPca) + "</td>" +
-          "<td style='border:1px solid #000;padding:4px;font-weight:700;'>" + fmtKz(totMarg) + "</td>" +
-          "<td style='border:1px solid #000;padding:4px;'>-</td>" +
-          "<td style='border:1px solid #000;padding:4px;font-weight:700;'>" + fmtKz(totPvg) + "</td>" +
-          "<td style='border:1px solid #000;padding:4px;'>-</td>" +
-        "</tr>";
-      }
-      try { const elMeta = document.getElementById("of-meta-rodape");
-      if (elMeta) {
-        const dev = typeof obterDeviceId === "function" ? obterDeviceId() : "";
-        elMeta.textContent = "Emitido em: " + new Date().toLocaleString("pt-PT") + (dev ? " | Dispositivo: " + dev : ""); 
-      }
-
-      } catch (_) {}
-
-      const folha = document.getElementById("folha-oficial");
-      folha.style.display = "block";
-      try {
-        if (window.html2canvas && window.jspdf) {
-          const canvas = await window.html2canvas(folha, { scale: 2 });
-          const imgData = canvas.toDataURL("image/png");
-          const { jsPDF } = window.jspdf;
-          const pdf = new jsPDF("l", "pt", "a4");
-          const w = pdf.internal.pageSize.getWidth();
-          const h = (canvas.height * w) / canvas.width;
-          pdf.addImage(imgData, "PNG", 0, 0, w, h);
-
-          const cap = window.Capacitor;
-          if (cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform() && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
-            const base64 = pdf.output("datauristring").split(",")[1];
-            const saved = await cap.Plugins.Filesystem.writeFile({ path: "folha-preco-facil.pdf", data: base64, directory: "CACHE" });
-            await cap.Plugins.Share.share({ title: "Folha Preco Facil", url: saved.uri });
-            return;
-          }
-          pdf.save("folha-preco-facil.pdf");
-          return;
-        }
-        window.print();
-      } catch (err) {
-    const detalhe = (err && (err.stack || err.message)) || String(err);
-    console.error("ERRO_PDF:", detalhe);
-    alert("Falha PDF: " + detalhe.slice(0, 240));
-  } finally {
-        folha.style.display = "none";
-      }
-    }
-
-    verificarLicenca();
-    renderizar();
-</script>
-
-<script>
-window.__pfEditId = null;
-window.__pfKgsVal = function(item) {
-  const n = Number(item && item.kgs);
-  return Number.isFinite(n) && n > 0 ? n : 0;
+    function fmtKz(valor) {
+  let num;
+  if (typeof valor === "number") {
+    num = valor;
+  } else {
+    const limpo = String(valor ?? "0")
+      .replace(/kz/gi, "")
+      .replace(/s+/g, "")
+      .replace(/./g, "")
+      .replace(",", ".");
+    num = Number(limpo);
+  }
+  if (!Number.isFinite(num)) num = 0;
+  const fixed = num.toFixed(2);
+  const [intPart, decPart] = fixed.split(".");
+  const sign = intPart.startsWith("-") ? "-" : "";
+  const absInt = intPart.replace(/^-/, "");
+  const grouped = absInt.replace(/B(?=(d{3})+(?!d))/g, ".");
+  return sign + grouped + "," + decPart + " Kz";
 };
 window.__pfCancelarEdicao = function() {
   window.__pfEditId = null;
@@ -766,81 +590,9 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
 })();
 </script>
 
-<script id="pf-fmt-moeda">
-(function () {
-  window.pfFmtKz = function (v) {
-    const n = Number(v);
-    if (!Number.isFinite(n)) return "0,00";
-    return n.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
-  window.pfTotalCompras = function (itens) {
-    if (!Array.isArray(itens)) return 0;
-    return itens.reduce((acc, it) => acc + (Number(it.compra ?? it.precoCompra ?? it.custo ?? 0) || 0), 0);
-  };
-})();
-</script>
 
-<script id="pf-ui-kz-tabs">
-(function () {
-  function fmtKz(n) {
-    const num = Number(n);
-    const safe = Number.isFinite(num) ? num : 0;
-    return safe.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Kz";
-  }
-  window.pfFmtKz = fmtKz;
 
-  function formatarTextoMoedaNoDOM() {
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    const nos = [];
-    let n;
-    while ((n = walker.nextNode())) {
-      const parent = n.parentElement;
-      if (!parent || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/i.test(parent.tagName)) continue;
-      if (/d{4,},d{2}s*Kz/i.test(n.nodeValue)) nos.push(n);
-    }
-    nos.forEach((node) => {
-      node.nodeValue = node.nodeValue.replace(/(d+),(d{2})(s*Kz)/gi, (_, intPart, dec, sufix) => {
-        const grouped = intPart.replace(/B(?=(d{3})+(?!d))/g, ".");
-        return grouped + "," + dec + sufix;
-      });
-    });
-  }
 
-  function ativarAba(idAlvo) {
-    const btns = [...document.querySelectorAll(".pf-aba-btn[data-pf-aba]")];
-    const paineis = [...document.querySelectorAll(".pf-aba-painel")];
-    if (!btns.length || !paineis.length) return;
-    const target = idAlvo || (btns.find((b) => b.classList.contains("ativa")) || btns[0]).dataset.pfAba;
-    btns.forEach((b) => b.classList.toggle("ativa", b.dataset.pfAba === target));
-    paineis.forEach((p) => p.classList.toggle("ativa", p.id === target));
-  }
-
-  function init() {
-    const btns = [...document.querySelectorAll(".pf-aba-btn[data-pf-aba]")];
-    btns.forEach((btn) => {
-      if (btn.dataset.pfBound) return;
-      btn.dataset.pfBound = "1";
-      btn.addEventListener("click", () => ativarAba(btn.dataset.pfAba));
-    });
-    const ativoInicial = (btns.find((b) => b.classList.contains("ativa")) || btns[0]);
-    if (ativoInicial) ativarAba(ativoInicial.dataset.pfAba);
-    formatarTextoMoedaNoDOM();
-
-    const obs = new MutationObserver(() => {
-      obs.disconnect();
-      formatarTextoMoedaNoDOM();
-      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-    });
-    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
-})();
-</script>
 
 <script id="pf-abas-controller-v2">
 (function () {
@@ -898,6 +650,52 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
     document.addEventListener("DOMContentLoaded", setupTabs);
   } else {
     setupTabs();
+  }
+})();
+</script>
+
+<script id="pf-fmt-definitivo">
+(function () {
+  window.pfFmtKz = function (valor) {
+    let num;
+    if (typeof valor === "number") {
+      num = valor;
+    } else {
+      const limpo = String(valor ?? "0")
+        .replace(/kz/gi, "")
+        .replace(/\s+/g, "")
+        .replace(/\./g, "")
+        .replace(",", ".");
+      num = Number(limpo);
+    }
+    if (!Number.isFinite(num)) num = 0;
+    const fixed = num.toFixed(2);
+    const [intPart, decPart] = fixed.split(".");
+    const sign = intPart.startsWith("-") ? "-" : "";
+    const absInt = intPart.replace(/^-/, "");
+    const grouped = absInt.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return sign + grouped + "," + decPart + " Kz";
+  };
+  if (typeof window.fmtKz !== "function") {
+    window.fmtKz = window.pfFmtKz;
+  }
+
+  function ajustarRodapeTotalCompras() {
+    const folha = document.getElementById("folha-oficial");
+    if (!folha) return;
+    const rows = [...folha.querySelectorAll("tr")];
+    const totalRow = rows.find((r) => /TOTAIS/i.test(r.textContent || ""));
+    if (!totalRow) return;
+    const cells = [...totalRow.querySelectorAll("td, th")];
+    if (cells.length) {
+      cells[0].textContent = "TOTAL GLOBAL DAS COMPRAS";
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ajustarRodapeTotalCompras);
+  } else {
+    ajustarRodapeTotalCompras();
   }
 })();
 </script>
