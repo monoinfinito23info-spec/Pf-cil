@@ -173,8 +173,7 @@
           const imgData = canvas.toDataURL("image/png");
           const pdf = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
           const pageW = pdf.internal.pageSize.getWidth();
-          const pageH = (canvas.height * pageW) / canvas.width;
-          pdf.addImage(imgData, "PNG", 0, 0, pageW, Math.min(pageH, pdf.internal.pageSize.getHeight()));
+          const pageH = pdf.internal.pageSize.getHeight(); const imgH = (canvas.height * pageW) / canvas.width; let left = imgH, pos = 0; pdf.addImage(imgData, "PNG", 0, pos, pageW, imgH); left -= pageH; while (left > 0) { pos = left - imgH; pdf.addPage(); pdf.addImage(imgData, "PNG", 0, pos, pageW, imgH); left -= pageH; }
           if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
             const Filesystem = window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
             const Share = window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
@@ -462,6 +461,8 @@
         elMeta.textContent = "Emitido em: " + new Date().toLocaleString("pt-PT") + (dev ? " | Dispositivo: " + dev : ""); 
       }
 
+      } catch (_) {}
+
       const folha = document.getElementById("folha-oficial");
       folha.style.display = "block";
       try {
@@ -496,12 +497,6 @@
 
     verificarLicenca();
     renderizar();
-} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
-} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
-} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
-} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
-} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
-} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
 </script>
 
 <script>
@@ -529,17 +524,23 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
 
   <div id="aba-legislacao" class="pf-aba-painel ativa" role="tabpanel">
     <div id="pf-leg-doc">
-      <h3>Legislação e Regimes de Preços (Embutido)</h3>
-      <p>Referência interna do Preço Fácil para conferência administrativa. Confirme sempre os números e datas vigentes no Diário da República antes de anexar a processos oficiais.</p>
-      <ul>
-        <li><strong>Regime de Preços Livres:</strong> formação por oferta e procura, com transparência e afixação visível.</li>
-        <li><strong>Regime de Preços Vigiados:</strong> acompanhamento setorial e obrigações de comunicação conforme tutela.</li>
-        <li><strong>Regime de Preços Fixados / Tabelados:</strong> limites ou valores definidos por despacho/lei para bens essenciais.</li>
-        <li><strong>Enquadramento Fiscal:</strong> articulação com IVA, Imposto de Selo, Imposto Industrial e faturação aplicável.</li>
-      </ul>
-      <div id="pf-leg-diplomas-salvos"></div>
-    </div>
-    <div class="pf-aba-row">
+  <h3>Legislação e Regimes de Preços — Angola (Embutido)</h3>
+  <p><small>Aviso: síntese administrativa para conferência interna. Confirme texto integral e vigência no Diário da República antes de anexar a processos oficiais.</small></p>
+  <article><h4>1. Decreto Presidencial n.º 206/11</h4><ul>
+    <li><strong>Art. 2.º:</strong> objectivos do sistema nacional de preços e defesa do consumidor.</li>
+    <li><strong>Art. 6.º, 8.º, 9.º–10.º e 12.º:</strong> regimes fixados, vigiados (alterado pelo Dec. Pres. n.º 113/16) e livres.</li>
+    <li><strong>Art. 27.º e 28.º:</strong> afixação visível e fiscalização.</li>
+  </ul></article>
+  <article><h4>2. Decreto Executivo n.º 77/16</h4><ul>
+    <li><strong>Art. 3.º e 8.º:</strong> formação de preços fixados, memória de cálculo e registos.</li>
+    <li><strong>Art. 16.º / Dec. Pres. n.º 149/13:</strong> emissão documental e sanções.</li>
+  </ul></article>
+  <article><h4>3. Referências Complementares</h4><ul>
+    <li>Decreto Executivo n.º 256/20, Lei n.º 5/18, Lei n.º 15/03 e Dec. Pres. n.º 144/26 (conferir vigência).</li>
+  </ul></article>
+  <div id="pf-leg-diplomas-salvos"></div>
+</div>
+<div class="pf-aba-row">
       <input id="pf-leg-input" class="pf-aba-input" type="text" placeholder="Adicionar decreto / despacho / observação legal..." />
       <button type="button" class="pf-aba-btn-sec" id="btn-guardar-leg">Guardar Nota</button>
       <button type="button" class="pf-aba-btn-pdf" id="btn-baixar-legislacao-pdf">Baixar Legislação em PDF</button>
@@ -644,8 +645,7 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
           const imgData = canvas.toDataURL("image/png");
           const pdf = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
           const pageW = pdf.internal.pageSize.getWidth();
-          const pageH = (canvas.height * pageW) / canvas.width;
-          pdf.addImage(imgData, "PNG", 0, 0, pageW, Math.min(pageH, pdf.internal.pageSize.getHeight()));
+          const pageH = pdf.internal.pageSize.getHeight(); const imgH = (canvas.height * pageW) / canvas.width; let left = imgH, pos = 0; pdf.addImage(imgData, "PNG", 0, pos, pageW, imgH); left -= pageH; while (left > 0) { pos = left - imgH; pdf.addPage(); pdf.addImage(imgData, "PNG", 0, pos, pageW, imgH); left -= pageH; }
           if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
             const Filesystem = window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
             const Share = window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
