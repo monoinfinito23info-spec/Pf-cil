@@ -84,13 +84,57 @@
     </div>
   </div>
 
-  <div id="folha-oficial">
-    <h2 id="of-empresa"></h2>
-    <p>NIF: <span id="of-nif"></span> | Ref: <span id="of-ref"></span> | Factura: <span id="of-factura"></span></p>
-    <table>
-      <thead><tr><th>Mercadoria</th><th>Factura</th><th>QTD/UNID</th><th>Compra</th><th>PCA</th><th>PVG</th><th>PVR</th></tr></thead>
+  
+  <div id="folha-oficial" style="width:1120px;background:#fff;color:#000;padding:18px;font-family:Arial,sans-serif;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border:2px solid #000;padding:10px;margin-bottom:10px;">
+      <div style="font-size:11px;line-height:1.35;">
+        <div style="font-weight:700;">PREÇO FÁCIL</div>
+        <div>EVITE MULTAS E MANTENHA</div>
+        <div style="margin-top:6px;"><strong>EMPRESA:</strong> <span id="of-empresa"></span></div>
+        <div><strong>NIF:</strong> <span id="of-nif"></span></div>
+      </div>
+      <div style="text-align:center;font-size:11px;line-height:1.35;">
+        <div style="font-weight:700;">REPUBLICA DE ANGOLA</div>
+        <div style="font-weight:700;">GOVERNO PROVINCIAL DA LUNDA-NORTE</div>
+        <div>GABINETE PROVINCIAL PARA O DESENVOLVIMENTO ECONÓMICO INTEGRADO</div>
+        <div style="margin-top:6px;font-size:13px;font-weight:700;text-decoration:underline;">FOLHA DE CÁLCULO DE PREÇOS</div>
+      </div>
+      <div style="font-size:11px;text-align:right;min-width:170px;">
+        <div><strong>REF. FOLHA:</strong></div>
+        <div id="of-ref" style="margin-top:4px;font-weight:700;"></div>
+      </div>
+    </div>
+
+    <table style="width:100%;border-collapse:collapse;font-size:10px;">
+      <thead>
+        <tr>
+          <th rowspan="2" style="border:1px solid #000;padding:4px;">NÚMERO DE FACTURA</th>
+          <th rowspan="2" style="border:1px solid #000;padding:4px;">MERCADORIAS</th>
+          <th rowspan="2" style="border:1px solid #000;padding:4px;">QTD</th>
+          <th rowspan="2" style="border:1px solid #000;padding:4px;">KGS</th>
+          <th rowspan="2" style="border:1px solid #000;padding:4px;">UNID</th>
+          <th rowspan="2" style="border:1px solid #000;padding:4px;">PREÇO DE COMPRA</th>
+          <th style="border:1px solid #000;padding:4px;">D.T</th>
+          <th rowspan="2" style="border:1px solid #000;padding:4px;">ENCARGOS GERAIS</th>
+          <th rowspan="2" style="border:1px solid #000;padding:4px;">P.C.A</th>
+          <th colspan="2" style="border:1px solid #000;padding:4px;">MARGEM DE LUCROS</th>
+          <th rowspan="2" style="border:1px solid #000;padding:4px;">P.V.G</th>
+          <th rowspan="2" style="border:1px solid #000;padding:4px;">P.V.R</th>
+        </tr>
+        <tr>
+          <th style="border:1px solid #000;padding:3px;">20%</th>
+          <th style="border:1px solid #000;padding:3px;">VALOR</th>
+          <th style="border:1px solid #000;padding:3px;">%</th>
+        </tr>
+      </thead>
       <tbody id="of-tbody"></tbody>
     </table>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:26px;font-size:11px;text-align:center;">
+      <div style="border-top:1px solid #000;padding-top:4px;">ELABORADO POR</div>
+      <div style="border-top:1px solid #000;padding-top:4px;">CONFERENTE</div>
+      <div style="border-top:1px solid #000;padding-top:4px;">APROVADO COORDENADOR DA COMISSÃO</div>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -211,8 +255,22 @@
       document.getElementById("of-ref").textContent = document.getElementById("refFolha").value.trim();
       document.getElementById("of-factura").textContent = document.getElementById("numFactura").value.trim() || "-";
       document.getElementById("of-tbody").innerHTML = itens.map(i =>
-        "<tr><td>" + i.desc + "</td><td>" + i.factura + "</td><td>" + i.qtd + "/" + i.unid + "</td><td>" + fmtKz(i.compra) + "</td><td>" + fmtKz(i.pca) + "</td><td>" + fmtKz(i.pvg) + "</td><td>" + fmtKz(i.pvr) + "</td></tr>"
-      ).join("");
+    "<tr>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + (i.factura || "-") + "</td>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + i.desc + "</td>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + i.qtd + "</td>" +
+      "<td style='border:1px solid #000;padding:4px;'></td>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + i.unid + "</td>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.compra) + "</td>" +
+      "<td style='border:1px solid #000;padding:4px;'>20%</td>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.encargos) + "</td>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.pca) + "</td>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.valorMargem) + "</td>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + i.margem + "%</td>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.pvg) + "</td>" +
+      "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.pvr) + "</td>" +
+    "</tr>"
+  ).join("");
 
       const folha = document.getElementById("folha-oficial");
       folha.style.display = "block";
@@ -221,7 +279,7 @@
           const canvas = await window.html2canvas(folha, { scale: 2 });
           const imgData = canvas.toDataURL("image/png");
           const { jsPDF } = window.jspdf;
-          const pdf = new jsPDF("p", "pt", "a4");
+          const pdf = new jsPDF("l", "pt", "a4");
           const w = pdf.internal.pageSize.getWidth();
           const h = (canvas.height * w) / canvas.width;
           pdf.addImage(imgData, "PNG", 0, 0, w, h);
