@@ -264,7 +264,20 @@
     function remover(id) {
       itens = itens.filter(i => i.id !== id);
       localStorage.setItem('preco_facil_itens', JSON.stringify(itens));
-          </script>
+          
+function gerarFolhaPDF() {
+  const elEmpresa = document.getElementById("empresa");
+  const elNif = document.getElementById("nif");
+  const elRef = document.getElementById("refFolha");
+  if (elEmpresa && document.getElementById("of-empresa")) document.getElementById("of-empresa").textContent = elEmpresa.value.trim();
+  if (elNif && document.getElementById("of-nif")) document.getElementById("of-nif").textContent = elNif.value.trim();
+  if (elRef && document.getElementById("of-ref")) document.getElementById("of-ref").textContent = elRef.value.trim();
+  if (typeof window.exportarFolhaPdfReal === "function") return window.exportarFolhaPdfReal();
+  if (typeof window.print === "function") return window.print();
+  alert("Exportacao de PDF indisponivel neste dispositivo.");
+}
+
+</script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
       const btns = Array.from(document.querySelectorAll("button"));
