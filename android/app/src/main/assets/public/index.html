@@ -726,5 +726,108 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
   }
 })();
 </script>
+
+<script id="pf-licenca-restore">
+(function () {
+  const SECRET = typeof LIC_SECRET === "string" ? LIC_SECRET : "MONO_INFINITO_PF_SECRET_2026_ALTERAR";
+  const DEV_KEY = typeof LIC_DEV_STORAGE === "string" ? LIC_DEV_STORAGE : "pf_dev_id_v1";
+  const ACTIVE_KEY = typeof LIC_ACTIVE_STORAGE === "string" ? LIC_ACTIVE_STORAGE : "pf_lic_active_v1";
+  const USED_KEY = typeof LIC_USED_STORAGE === "string" ? LIC_USED_STORAGE : "pf_used_keys_v1";
+
+  function normId(id) {
+    return String(id || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  }
+
+  function gerarDeviceId() {
+    let atual = localStorage.getItem(DEV_KEY);
+    if (!atual) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const rand = (n) => Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+      atual = "PF-" + rand(4) + "-" + rand(4);
+      localStorage.setItem(DEV_KEY, atual);
+    }
+    return atual;
+  }
+
+  async function calcularChaveEsperada(devId) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(SECRET),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const msg = "PFACIL:" + normId(devId);
+    const sig = await crypto.subtle.sign("HMAC", key, enc.encode(msg));
+    const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    return hex.slice(0, 16).replace(/(.{4})(?=.)/g, "$1-");
+  }
+
+  function formatarInputChave(val) {
+    const clean = String(val || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 16);
+    return clean.replace(/(.{4})(?=.)/g, "$1-");
+  }
+
+  function fecharOverlay() {
+    const ov = document.getElementById("licenca-overlay");
+    if (ov) ov.style.display = "none";
+  }
+
+  window.ativarLicenca = async function () {
+    const msgEl = document.getElementById("lic-msg");
+    const inp = document.getElementById("chave-input");
+    const box = document.getElementById("dev-id-box");
+    const devId = (box && box.textContent && !/gerar/i.test(box.textContent)) ? box.textContent.trim() : gerarDeviceId();
+    const digitada = formatarInputChave(inp ? inp.value : "");
+    if (inp) inp.value = digitada;
+
+    if (digitada.length < 19) {
+      if (msgEl) msgEl.textContent = "Introduza a chave no formato XXXX-XXXX-XXXX-XXXX.";
+      return;
+    }
+
+    try {
+      const esperada = await calcularChaveEsperada(devId);
+      const usadas = JSON.parse(localStorage.getItem(USED_KEY) || "[]");
+      if (digitada !== esperada) {
+        if (msgEl) msgEl.textContent = "Chave inválida para este dispositivo.";
+        return;
+      }
+      if (usadas.includes(digitada) && localStorage.getItem(ACTIVE_KEY) !== devId) {
+        if (msgEl) msgEl.textContent = "Esta chave já foi utilizada.";
+        return;
+      }
+      if (!usadas.includes(digitada)) usadas.push(digitada);
+      localStorage.setItem(USED_KEY, JSON.stringify(usadas));
+      localStorage.setItem(ACTIVE_KEY, devId);
+      if (msgEl) msgEl.textContent = "Aplicação ativada com sucesso.";
+      fecharOverlay();
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "Erro ao validar licença: " + e.message;
+    }
+  };
+
+  function initLicenca() {
+    const devId = gerarDeviceId();
+    const box = document.getElementById("dev-id-box");
+    if (box) box.textContent = devId;
+    const inp = document.getElementById("chave-input");
+    if (inp && !inp.dataset.pfFmtBound) {
+      inp.dataset.pfFmtBound = "1";
+      inp.addEventListener("input", () => { inp.value = formatarInputChave(inp.value); });
+    }
+    if (localStorage.getItem(ACTIVE_KEY) === devId) {
+      fecharOverlay();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initLicenca);
+  } else {
+    initLicenca();
+  }
+})();
+</script>
 </body>
 </html>
