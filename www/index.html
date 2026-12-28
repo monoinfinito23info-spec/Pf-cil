@@ -115,6 +115,13 @@
   .pf-aba-btn-pdf { background: #0b1f33; color: #fff; border: none; padding: 9px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; }
   .pf-aba-btn-sec { background: #e2e8f0; color: #0f172a; border: none; padding: 9px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; }
 </style>
+
+<style id="pf-fmt-css">
+  #folha-oficial table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #folha-oficial th, #folha-oficial td { padding: 6px 8px; border: 1px solid #cbd5e1; white-space: nowrap; }
+  #folha-oficial td.num, #folha-oficial th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  #folha-oficial tr.pf-total-compras td { font-weight: 700; background: #f1f5f9; }
+</style>
 </head>
 <body>
 
@@ -190,8 +197,7 @@
       window.print();
     });
   });
-  try { localStorage.setItem("pf_ref_codigo_v1", "PF-SW3K-ZYJD"); const el = document.getElementById("pf-ref-codigo"); if (el) el.textContent = "PF-SW3K-ZYJD"; } catch (_) {}
-})();
+  })();
 </script>
   <div id="licenca-overlay">
     <div class="lic-box">
@@ -556,7 +562,6 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
       <li><strong>Tecnologia:</strong> Capacitor 9 (Android), HTML5, CSS3, JavaScript, html2canvas, jsPDF, HMAC-SHA256, A4 paisagem.</li>
       <li><strong>Contactos:</strong> 939 184 491 - 939 184 496</li>
       <li><strong>E-mail institucional:</strong> <span id="pf-email-display">Não definido</span></li>
-      <li><strong>Código de Referência / Licença:</strong> <span id="pf-ref-codigo">PF-SW3K-ZYJD</span></li>
     </ul>
     <div class="pf-aba-row">
       <input id="pf-email-input" class="pf-aba-input" type="email" placeholder="Definir e-mail oficial da Mono Infinito..." />
@@ -664,6 +669,20 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
       window.print();
     });
   }
+})();
+</script>
+
+<script id="pf-fmt-moeda">
+(function () {
+  window.pfFmtKz = function (v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return "0,00";
+    return n.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  window.pfTotalCompras = function (itens) {
+    if (!Array.isArray(itens)) return 0;
+    return itens.reduce((acc, it) => acc + (Number(it.compra ?? it.precoCompra ?? it.custo ?? 0) || 0), 0);
+  };
 })();
 </script>
 </body>
