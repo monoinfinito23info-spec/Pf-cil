@@ -5,18 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Preco Facil</title>
   <style>
-    body { margin: 0; font-family: Arial, sans-serif; background: #0b192c; color: #f1f5f9; }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
-    .card { background: #13263f; border: 1px solid #244063; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-    input, button { width: 100%; box-sizing: border-box; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #335885; font-size: 15px; }
-    input { background: #0b192c; color: #fff; }
-    button { background: #0ea5e9; color: #06121f; font-weight: 700; border: none; cursor: pointer; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #071626; color: #f1f5f9; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 14px; }
+    .hero { background: #0c2b4d; border: 1px solid #2563eb; border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 14px; }
+    .hero p { margin: 6px 0 0; color: #cbd5e1; font-size: 13px; }
+    .card { background: #0f233a; border: 1px solid #1e3f66; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    label { display: block; font-size: 12px; color: #93c5fd; margin-top: 8px; }
+    input, button { width: 100%; box-sizing: border-box; padding: 10px; margin-top: 4px; border-radius: 8px; border: 1px solid #2b5482; font-size: 15px; }
+    input { background: #071626; color: #fff; }
+    button { font-weight: 700; border: none; cursor: pointer; margin-top: 10px; }
+    .btn-blue { background: #1d8fe1; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-sm { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #244063; }
-    #licenca-overlay { position: fixed; inset: 0; background: #0b192c; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
-    .lic-box { width: 100%; max-width: 420px; background: #13263f; border: 1px solid #2b4c76; border-radius: 12px; padding: 20px; }
-    .lic-id { background: #0b192c; padding: 12px; border-radius: 8px; text-align: center; font-weight: 700; letter-spacing: 1px; margin: 10px 0; }
+    .resumo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-weight: 700; color: #7dd3fc; margin-bottom: 10px; }
+    .item-card { background: #132d4a; border: 1px solid #264d78; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .item-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 8px; }
+    .item-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 13px; color: #e2e8f0; }
+    .item-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: #4ade80; font-weight: 700; }
+    #licenca-overlay { position: fixed; inset: 0; background: #071626; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .lic-box { width: 100%; max-width: 420px; background: #0f233a; border: 1px solid #2b5482; border-radius: 12px; padding: 20px; }
+    .lic-id { background: #071626; padding: 12px; border-radius: 8px; text-align: center; font-weight: 700; letter-spacing: 1px; margin: 10px 0; }
     #folha-oficial { display: none; background: #fff; color: #000; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    th, td { border: 1px solid #333; padding: 6px; text-align: left; }
     @media print { #licenca-overlay, .wrap { display: none !important; } #folha-oficial { display: block !important; } }
   </style>
 </head>
@@ -27,43 +40,55 @@
       <div class="lic-id" id="dev-id-box">A gerar...</div>
       <label for="chave-input">Chave de Ativacao</label>
       <input id="chave-input" type="text" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" />
-      <button type="button" onclick="ativarLicenca()">Ativar Aplicacao</button>
+      <button type="button" class="btn-blue" onclick="ativarLicenca()">Ativar Aplicacao</button>
       <div id="lic-msg" style="margin-top:10px;color:#fbbf24;"></div>
     </div>
   </div>
 
   <div class="wrap">
+    <div class="hero">
+      <h2 style="margin:0;">PRECO FACIL</h2>
+      <p>Calculo rapido - Encargos 20% + Margem opcional (padrao 20%)</p>
+    </div>
+
     <div class="card">
-      <h2>Preco Facil</h2>
+      <label for="empresa">Empresa</label>
       <input id="empresa" placeholder="Nome da empresa" />
       <div class="row">
-        <input id="nif" placeholder="NIF" />
-        <input id="refFolha" placeholder="Referencia da folha" />
+        <div><label for="nif">NIF</label><input id="nif" placeholder="NIF" /></div>
+        <div><label for="refFolha">Ref. Folha</label><input id="refFolha" placeholder="2026/12/..." /></div>
       </div>
-    </div>
-
-    <div class="card">
-      <input id="desc" placeholder="Descricao do item" />
       <div class="row">
-        <input id="compra" type="number" step="0.01" placeholder="Preco de compra" />
-        <input id="margem" type="number" step="0.01" value="20" placeholder="Margem %" />
+        <div><label for="numFactura">N.o Factura</label><input id="numFactura" placeholder="Ex: Fr 53746" /></div>
+        <div><label for="margem">Margem % (opcional, padrao 20)</label><input id="margem" type="number" step="0.01" value="20" /></div>
       </div>
-      <input id="unidades" type="number" min="1" value="1" placeholder="Unidades" />
-      <button type="button" onclick="adicionarItem()">Adicionar Item</button>
-      <button type="button" onclick="gerarFolhaPDF()">Gerar Folha (.PDF)</button>
     </div>
 
     <div class="card">
-      <div id="resumo"></div>
+      <label for="desc">Mercadoria</label>
+      <input id="desc" placeholder="Descricao do produto" />
+      <div class="row">
+        <div><label for="qtd">QTD</label><input id="qtd" type="number" min="1" value="1" /></div>
+        <div><label for="unidades">UNID</label><input id="unidades" type="number" min="1" value="1" /></div>
+      </div>
+      <label for="compra">Preco de Compra (Kz)</label>
+      <input id="compra" type="number" step="0.01" placeholder="0,00" />
+      <button type="button" class="btn-blue" onclick="adicionarItem()">+ Adicionar Produto</button>
+    </div>
+
+    <div class="card">
+      <div id="resumo" class="resumo"></div>
       <div id="lista"></div>
+      <button type="button" class="btn-green" onclick="gerarFolhaPDF()">Gerar Folha (.PDF)</button>
+      <button type="button" class="btn-red" onclick="limparLista()">Limpar Lista</button>
     </div>
   </div>
 
   <div id="folha-oficial">
     <h2 id="of-empresa"></h2>
-    <p>NIF: <span id="of-nif"></span> | Ref: <span id="of-ref"></span></p>
+    <p>NIF: <span id="of-nif"></span> | Ref: <span id="of-ref"></span> | Factura: <span id="of-factura"></span></p>
     <table>
-      <thead><tr><th>Item</th><th>Compra</th><th>PCA</th><th>PVG</th><th>PVR</th></tr></thead>
+      <thead><tr><th>Mercadoria</th><th>Factura</th><th>QTD/UNID</th><th>Compra</th><th>PCA</th><th>PVG</th><th>PVR</th></tr></thead>
       <tbody id="of-tbody"></tbody>
     </table>
   </div>
@@ -76,6 +101,8 @@
     const LIC_ACTIVE_STORAGE = "pf_lic_active_v1";
     const LIC_USED_STORAGE = "pf_used_keys_v1";
     let itens = JSON.parse(localStorage.getItem("preco_facil_itens") || "[]");
+
+    function fmtKz(v) { return Number(v || 0).toFixed(2).replace(".", ",") + " Kz"; }
 
     function obterDeviceId() {
       let id = localStorage.getItem(LIC_DEV_STORAGE);
@@ -93,13 +120,9 @@
     async function calcularChaveEsperada(deviceId) {
       const norm = deviceId.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
       const enc = new TextEncoder();
-      const key = await crypto.subtle.importKey(
-        "raw", enc.encode(LIC_SECRET),
-        { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
-      );
+      const key = await crypto.subtle.importKey("raw", enc.encode(LIC_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
       const sig = await crypto.subtle.sign("HMAC", key, enc.encode("PFACIL:" + norm));
-      const hex = Array.from(new Uint8Array(sig))
-        .map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+      const hex = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0").toUpperCase()).join("");
       return hex.slice(0, 16).match(/.{1,4}/g).join("-");
     }
 
@@ -125,23 +148,25 @@
       const overlay = document.getElementById("licenca-overlay");
       try {
         const ativa = JSON.parse(localStorage.getItem(LIC_ACTIVE_STORAGE) || "null");
-        if (ativa && ativa.devId === devId && ativa.chave) {
-          overlay.style.display = "none";
-          return;
-        }
+        if (ativa && ativa.devId === devId && ativa.chave) { overlay.style.display = "none"; return; }
       } catch (_) {}
       overlay.style.display = "flex";
     }
 
     function adicionarItem() {
-      const desc = document.getElementById("desc").value.trim() || "Item";
+      const desc = document.getElementById("desc").value.trim() || "Mercadoria";
+      const factura = document.getElementById("numFactura").value.trim() || "-";
+      const qtd = Math.max(1, parseInt(document.getElementById("qtd").value, 10) || 1);
+      const unid = Math.max(1, parseInt(document.getElementById("unidades").value, 10) || 1);
       const compra = parseFloat(document.getElementById("compra").value) || 0;
-      const margem = parseFloat(document.getElementById("margem").value) || 0;
-      const unidades = Math.max(1, parseInt(document.getElementById("unidades").value, 10) || 1);
-      const pca = compra * 1.2;
-      const pvg = pca * (1 + margem / 100);
-      const pvr = pvg / unidades;
-      itens.push({ id: Date.now(), desc, compra, pca, pvg, pvr });
+      const margemPct = parseFloat(document.getElementById("margem").value);
+      const margem = Number.isNaN(margemPct) ? 20 : margemPct;
+      const encargos = compra * 0.2;
+      const pca = compra + encargos;
+      const valorMargem = pca * (margem / 100);
+      const pvg = pca + valorMargem;
+      const pvr = pvg / unid;
+      itens.push({ id: Date.now(), desc, factura, qtd, unid, compra, encargos, pca, margem, valorMargem, pvg, pvr });
       localStorage.setItem("preco_facil_itens", JSON.stringify(itens));
       renderizar();
     }
@@ -152,14 +177,31 @@
       renderizar();
     }
 
+    function limparLista() {
+      itens = [];
+      localStorage.setItem("preco_facil_itens", JSON.stringify(itens));
+      renderizar();
+    }
+
     function renderizar() {
       const resumo = document.getElementById("resumo");
       const lista = document.getElementById("lista");
       const totalCompra = itens.reduce((s, i) => s + i.compra, 0);
       const totalPvg = itens.reduce((s, i) => s + i.pvg, 0);
-      resumo.innerHTML = "Itens: " + itens.length + " | Compra: " + totalCompra.toFixed(2) + " | PVG: " + totalPvg.toFixed(2);
+      resumo.innerHTML = "<span>Itens: " + itens.length + "</span><span>Compra: " + fmtKz(totalCompra) + "</span><span>P.V.G: " + fmtKz(totalPvg) + "</span>";
       lista.innerHTML = itens.map(i =>
-        "<div class='item'><span>" + i.desc + " (PVG " + i.pvg.toFixed(2) + ")</span><button type='button' onclick='remover(" + i.id + ")'>X</button></div>"
+        "<div class='item-card'>" +
+          "<div class='item-top'><span>" + i.desc + "</span><span>" + i.factura + "</span></div>" +
+          "<div class='item-grid'>" +
+            "<div>QTD: " + i.qtd + " | UNID: " + i.unid + "</div>" +
+            "<div>Compra: " + fmtKz(i.compra) + "</div>" +
+            "<div>Encargos (20%): " + fmtKz(i.encargos) + "</div>" +
+            "<div>P.C.A: " + fmtKz(i.pca) + "</div>" +
+            "<div>Margem (" + i.margem + "%): " + fmtKz(i.valorMargem) + "</div>" +
+            "<div>P.V.G: " + fmtKz(i.pvg) + "</div>" +
+          "</div>" +
+          "<div class='item-foot'><span>P.V.R: " + fmtKz(i.pvr) + "</span><button type='button' class='btn-red btn-sm' onclick='remover(" + i.id + ")'>Remover</button></div>" +
+        "</div>"
       ).join("");
     }
 
@@ -167,8 +209,9 @@
       document.getElementById("of-empresa").textContent = document.getElementById("empresa").value.trim();
       document.getElementById("of-nif").textContent = document.getElementById("nif").value.trim();
       document.getElementById("of-ref").textContent = document.getElementById("refFolha").value.trim();
+      document.getElementById("of-factura").textContent = document.getElementById("numFactura").value.trim() || "-";
       document.getElementById("of-tbody").innerHTML = itens.map(i =>
-        "<tr><td>" + i.desc + "</td><td>" + i.compra.toFixed(2) + "</td><td>" + i.pca.toFixed(2) + "</td><td>" + i.pvg.toFixed(2) + "</td><td>" + i.pvr.toFixed(2) + "</td></tr>"
+        "<tr><td>" + i.desc + "</td><td>" + i.factura + "</td><td>" + i.qtd + "/" + i.unid + "</td><td>" + fmtKz(i.compra) + "</td><td>" + fmtKz(i.pca) + "</td><td>" + fmtKz(i.pvg) + "</td><td>" + fmtKz(i.pvr) + "</td></tr>"
       ).join("");
 
       const folha = document.getElementById("folha-oficial");
@@ -186,12 +229,7 @@
           const cap = window.Capacitor;
           if (cap && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
             const base64 = pdf.output("datauristring").split(",")[1];
-            const fileName = "folha-preco-facil.pdf";
-            const saved = await cap.Plugins.Filesystem.writeFile({
-              path: fileName,
-              data: base64,
-              directory: "CACHE"
-            });
+            const saved = await cap.Plugins.Filesystem.writeFile({ path: "folha-preco-facil.pdf", data: base64, directory: "CACHE" });
             await cap.Plugins.Share.share({ title: "Folha Preco Facil", url: saved.uri });
             return;
           }
