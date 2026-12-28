@@ -95,7 +95,7 @@
             <div><strong>NIF:</strong> <span id="of-nif"></span></div>
           </div>
           <div style="text-align:center;font-size:11px;line-height:1.35;flex:1;">
-            <img id="of-emblema" src="./emblema-angola.png" alt="Emblema" onerror="this.style.display='none'" style="height:46px;width:auto;object-fit:contain;margin:0 auto 4px;display:block;" />
+            <img id="of-emblema" src="./emblema-angola.png" alt="Emblema" crossorigin="anonymous" onload="this.dataset.ok='1'" onerror="this.dataset.ok='0';this.remove();" style="height:46px;width:auto;object-fit:contain;margin:0 auto 4px;display:block;" />
             <div style="font-weight:700;">REPUBLICA DE ANGOLA</div>
             <div style="font-weight:700;">GOVERNO PROVINCIAL DA LUNDA-NORTE</div>
             <div>GABINETE PROVINCIAL PARA O DESENVOLVIMENTO ECONÓMICO INTEGRADO</div>
@@ -298,8 +298,10 @@
         }
         window.print();
       } catch (err) {
-        alert("Erro ao gerar PDF: " + (err && err.message ? err.message : err));
-      } finally {
+    const detalhe = (err && (err.stack || err.message)) || String(err);
+    console.error("ERRO_PDF:", detalhe);
+    alert("Falha PDF: " + detalhe.slice(0, 240));
+  } finally {
         folha.style.display = "none";
       }
     }
