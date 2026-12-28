@@ -122,6 +122,44 @@
   #folha-oficial td.num, #folha-oficial th.num { text-align: right; font-variant-numeric: tabular-nums; }
   #folha-oficial tr.pf-total-compras td { font-weight: 700; background: #f1f5f9; }
 </style>
+
+<style id="pf-native-polish">
+  .pf-aba-row {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+    margin: 12px 0 8px !important;
+  }
+  .pf-aba-btn {
+    width: 100% !important;
+    padding: 9px 6px !important;
+    font-size: 12px !important;
+    border-radius: 10px !important;
+    white-space: nowrap !important;
+  }
+  .pf-aba-painel {
+    display: none !important;
+    background: #0d2238 !important;
+    color: #e2e8f0 !important;
+    border: 1px solid #1e3a5f !important;
+    border-radius: 14px !important;
+    padding: 14px !important;
+  }
+  .pf-aba-painel.ativa {
+    display: block !important;
+  }
+  .pf-aba-painel h3, .pf-aba-painel h4, .pf-aba-painel strong {
+    color: #7dd3fc !important;
+  }
+  .pf-aba-painel input, .pf-aba-painel textarea {
+    background: #071626 !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+  }
+  [id*="compra"], [id*="pvg"], [id*="pca"], [id*="pvr"], .valor-kz, .num-kz {
+    font-variant-numeric: tabular-nums;
+  }
+</style>
 </head>
 <body>
 
@@ -683,6 +721,68 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
     if (!Array.isArray(itens)) return 0;
     return itens.reduce((acc, it) => acc + (Number(it.compra ?? it.precoCompra ?? it.custo ?? 0) || 0), 0);
   };
+})();
+</script>
+
+<script id="pf-ui-kz-tabs">
+(function () {
+  function fmtKz(n) {
+    const num = Number(n);
+    const safe = Number.isFinite(num) ? num : 0;
+    return safe.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Kz";
+  }
+  window.pfFmtKz = fmtKz;
+
+  function formatarTextoMoedaNoDOM() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nos = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      const parent = n.parentElement;
+      if (!parent || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/i.test(parent.tagName)) continue;
+      if (/d{4,},d{2}s*Kz/i.test(n.nodeValue)) nos.push(n);
+    }
+    nos.forEach((node) => {
+      node.nodeValue = node.nodeValue.replace(/(d+),(d{2})(s*Kz)/gi, (_, intPart, dec, sufix) => {
+        const grouped = intPart.replace(/B(?=(d{3})+(?!d))/g, ".");
+        return grouped + "," + dec + sufix;
+      });
+    });
+  }
+
+  function ativarAba(idAlvo) {
+    const btns = [...document.querySelectorAll(".pf-aba-btn[data-pf-aba]")];
+    const paineis = [...document.querySelectorAll(".pf-aba-painel")];
+    if (!btns.length || !paineis.length) return;
+    const target = idAlvo || (btns.find((b) => b.classList.contains("ativa")) || btns[0]).dataset.pfAba;
+    btns.forEach((b) => b.classList.toggle("ativa", b.dataset.pfAba === target));
+    paineis.forEach((p) => p.classList.toggle("ativa", p.id === target));
+  }
+
+  function init() {
+    const btns = [...document.querySelectorAll(".pf-aba-btn[data-pf-aba]")];
+    btns.forEach((btn) => {
+      if (btn.dataset.pfBound) return;
+      btn.dataset.pfBound = "1";
+      btn.addEventListener("click", () => ativarAba(btn.dataset.pfAba));
+    });
+    const ativoInicial = (btns.find((b) => b.classList.contains("ativa")) || btns[0]);
+    if (ativoInicial) ativarAba(ativoInicial.dataset.pfAba);
+    formatarTextoMoedaNoDOM();
+
+    const obs = new MutationObserver(() => {
+      obs.disconnect();
+      formatarTextoMoedaNoDOM();
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
 </script>
 </body>
