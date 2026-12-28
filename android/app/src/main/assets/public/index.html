@@ -161,6 +161,36 @@
 
   window.pfFecharLoader = fechar;
   setTimeout(fechar, MAX_MS);
+
+  document.querySelectorAll(".btn-baixar-aba-pdf").forEach(function (btn) {
+    btn.addEventListener("click", async function () {
+      const alvo = document.getElementById(btn.getAttribute("data-alvo"));
+      const nome = btn.getAttribute("data-nome") || "Documento_Preco_Facil.pdf";
+      if (!alvo) return;
+      try {
+        if (typeof window.html2canvas === "function" && window.jspdf && typeof window.jspdf.jsPDF === "function") {
+          const canvas = await window.html2canvas(alvo, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+          const imgData = canvas.toDataURL("image/png");
+          const pdf = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+          const pageW = pdf.internal.pageSize.getWidth();
+          const pageH = (canvas.height * pageW) / canvas.width;
+          pdf.addImage(imgData, "PNG", 0, 0, pageW, Math.min(pageH, pdf.internal.pageSize.getHeight()));
+          if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
+            const Filesystem = window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+            const Share = window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+            const base64 = pdf.output("datauristring").split(",")[1] || "";
+            if (Filesystem && base64) {
+              const res = await Filesystem.writeFile({ path: nome, data: base64, directory: "CACHE" });
+              if (Share && res && res.uri) { await Share.share({ title: nome, url: res.uri }); return; }
+            }
+          }
+          pdf.save(nome);
+          return;
+        }
+      } catch (_) {}
+      window.print();
+    });
+  });
 })();
 </script>
   <div id="licenca-overlay">
@@ -466,13 +496,12 @@
 
     verificarLicenca();
     renderizar();
-  
-} catch (_pfTryErr) { console.warn('pf-try-fix:', _pfTryErr); }
-} catch (_pfErr) { console.warn('pf-try:', _pfErr); }
-} catch (_pfErr) { console.warn('pf-try:', _pfErr); }
-} catch (_pfErr) { console.warn('pf-try:', _pfErr); }
-} catch (_pfErr) { console.warn('pf-try:', _pfErr); }
-} catch (_pfErr) { console.warn('pf-try:', _pfErr); }
+} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
+} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
+} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
+} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
+} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
+} catch (_pfFinalErr) { console.warn('pf-final-try:', _pfFinalErr); }
 </script>
 
 <script>
@@ -518,6 +547,7 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
   </div>
 
   <div id="aba-ficha" class="pf-aba-painel" role="tabpanel">
+    <div class="pf-aba-row"><button type="button" class="pf-aba-btn-pdf btn-baixar-aba-pdf" data-alvo="aba-ficha" data-nome="Ficha_Tecnica_Preco_Facil.pdf">Baixar Ficha Técnica em PDF</button></div>
     <h3>Ficha Técnica — Preço Fácil</h3>
     <ul>
       <li><strong>Empresa:</strong> Mono Infinito — Comércio &amp; Prestação de Serviços (SU), Lda.</li>
@@ -532,6 +562,7 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
   </div>
 
   <div id="aba-guia" class="pf-aba-painel" role="tabpanel">
+    <div class="pf-aba-row"><button type="button" class="pf-aba-btn-pdf btn-baixar-aba-pdf" data-alvo="aba-guia" data-nome="Guia_Utilizacao_Preco_Facil.pdf">Baixar Guia em PDF</button></div>
     <h3>Guia de Utilização (Do Zero ao Fim)</h3>
     <ol>
       <li><strong>Licença:</strong> abra o app (aguarde o glitch do logo Mono Infinito) e valide a licença do dispositivo.</li>
