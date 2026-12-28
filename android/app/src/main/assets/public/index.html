@@ -349,7 +349,7 @@
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:2px solid #000;padding:10px;margin-bottom:10px;">
           <div style="font-size:11px;line-height:1.35;min-width:240px;">
             <div style="font-weight:700;">PREÇO FÁCIL</div>
-            <div>EVITE MULTAS E MANTENHA</div>
+            <div>EVITE MULTAS E MANTENHA A CONFORMIDADE</div>
             <div style="margin-top:6px;"><strong>EMPRESA:</strong> <span id="of-empresa"></span></div>
             <div><strong>NIF:</strong> <span id="of-nif"></span></div>
           </div>
@@ -696,6 +696,33 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
     document.addEventListener("DOMContentLoaded", ajustarRodapeTotalCompras);
   } else {
     ajustarRodapeTotalCompras();
+  }
+})();
+</script>
+
+<script id="pf-lema-conformidade">
+(function () {
+  const LEMA = "EVITE MULTAS E MANTENHA A CONFORMIDADE";
+  function aplicarLema() {
+    const alvos = document.querySelectorAll("#folha-oficial, .folha-cabecalho, .pf-lema, header, [class*='lema'], [id*='lema']");
+    alvos.forEach((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (/EVITEs+MULTASs+Es+MANTENHA/i.test(node.nodeValue)) {
+          node.nodeValue = node.nodeValue.replace(/EVITEs+MULTASs+Es+MANTENHA(?:s+As+CONFORMIDADE)?/gi, LEMA);
+        }
+      }
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", aplicarLema);
+  } else {
+    aplicarLema();
+  }
+  const obs = new MutationObserver(() => aplicarLema());
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
   }
 })();
 </script>
