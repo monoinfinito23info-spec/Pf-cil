@@ -398,19 +398,17 @@
     renderizar();
     }
 
-    function gerarFolhaPDF() { if (window.exportarFolhaPdfReal) { return window.exportarFolhaPdfReal(); } alert('Funcao de PDF nao carregada.'); }
-      document.getElementById('of-empresa').textContent = document.getElementById('empresa').value.trim();
-      document.getElementById('of-nif').textContent = document.getElementById('nif').value.trim();
-      document.getElementById('of-ref').textContent = document.getElementById('refFolha').value.trim();
-      document.getElementById('of-tbody').innerHTML = [...itens].reverse().map(i => `
-        <tr>
-          <td class="esq">${i.factura}</td><td class="esq">${i.mercadoria}</td>
-          <td class="cen">${i.qtd > 0 ? i.qtd : ''}</td><td class="cen"></td><td class="cen">${i.unid}</td>
-          <td>${fmt(i.compra)}</td><td>${fmt(i.encargos)}</td><td>${fmt(i.pca)}</td>
-          <td class="cen">${i.margemPct}%</td><td>${fmt(i.valorMargem)}</td><td>${fmt(i.pvg)}</td><td><strong>${fmt(i.pvr)}</strong></td>
-        </tr>`).join('');
-      window.print();
-    }
+    function gerarFolhaPDF() {
+    const elEmpresa = document.getElementById("empresa");
+    const elNif = document.getElementById("nif");
+    const elRef = document.getElementById("refFolha");
+    if (elEmpresa && document.getElementById("of-empresa")) document.getElementById("of-empresa").textContent = elEmpresa.value.trim();
+    if (elNif && document.getElementById("of-nif")) document.getElementById("of-nif").textContent = elNif.value.trim();
+    if (elRef && document.getElementById("of-ref")) document.getElementById("of-ref").textContent = elRef.value.trim();
+    if (typeof window.exportarFolhaPdfReal === "function") return window.exportarFolhaPdfReal();
+    if (typeof window.print === "function") return window.print();
+    alert("Exportacao de PDF indisponivel neste dispositivo.");
+  }
 
     function renderizar() {
       const lista = document.getElementById('lista'), resumo = document.getElementById('resumo');
