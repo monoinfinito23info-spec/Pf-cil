@@ -130,17 +130,20 @@
         </tr>
       </thead>
       <tbody id="of-tbody"></tbody>
-    </table>
+          <tfoot id="of-tfoot"></tfoot>
+        </table>
 
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:26px;font-size:11px;text-align:center;">
       <div style="border-top:1px solid #000;padding-top:4px;">ELABORADO POR</div>
       <div style="border-top:1px solid #000;padding-top:4px;">CONFERENTE</div>
       <div style="border-top:1px solid #000;padding-top:4px;">APROVADO COORDENADOR DA COMISSÃO</div>
     </div>
-  </div>
+  
+        <div id="of-meta-rodape" style="margin-top:10px;font-size:10px;color:#222;"></div>
+      </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
+  <script src="./vendor/html2canvas.min.js"></script>
+  <script src="./vendor/jspdf.umd.min.js"></script>
   <script>
     const LIC_SECRET = "MONO_INFINITO_PF_SECRET_2026_ALTERAR";
     const LIC_DEV_STORAGE = "pf_dev_id_v1";
@@ -273,6 +276,32 @@
       "<td style='border:1px solid #000;padding:4px;'>" + fmtKz(i.pvr) + "</td>" +
     "</tr>"
   ).join("");
+
+      
+      const elFoot = document.getElementById("of-tfoot");
+      if (elFoot) {
+        const totCompra = itens.reduce((s, i) => s + (Number(i.compra) || 0), 0);
+        const totEnc = itens.reduce((s, i) => s + (Number(i.encargos) || 0), 0);
+        const totPca = itens.reduce((s, i) => s + (Number(i.pca) || 0), 0);
+        const totMarg = itens.reduce((s, i) => s + (Number(i.valorMargem) || 0), 0);
+        const totPvg = itens.reduce((s, i) => s + (Number(i.pvg) || 0), 0);
+        elFoot.innerHTML = "<tr>" +
+          "<td colspan='5' style='border:1px solid #000;padding:4px;font-weight:700;'>TOTAIS (" + itens.length + " itens)</td>" +
+          "<td style='border:1px solid #000;padding:4px;font-weight:700;'>" + fmtKz(totCompra) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;'>-</td>" +
+          "<td style='border:1px solid #000;padding:4px;font-weight:700;'>" + fmtKz(totEnc) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;font-weight:700;'>" + fmtKz(totPca) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;font-weight:700;'>" + fmtKz(totMarg) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;'>-</td>" +
+          "<td style='border:1px solid #000;padding:4px;font-weight:700;'>" + fmtKz(totPvg) + "</td>" +
+          "<td style='border:1px solid #000;padding:4px;'>-</td>" +
+        "</tr>";
+      }
+      const elMeta = document.getElementById("of-meta-rodape");
+      if (elMeta) {
+        const dev = typeof obterDeviceId === "function" ? obterDeviceId() : "";
+        elMeta.textContent = "Emitido em: " + new Date().toLocaleString("pt-PT") + (dev ? " | Dispositivo: " + dev : "");
+      }
 
       const folha = document.getElementById("folha-oficial");
       folha.style.display = "block";
