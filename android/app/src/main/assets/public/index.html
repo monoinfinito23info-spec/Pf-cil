@@ -418,7 +418,7 @@
     const limpo = String(valor ?? "0")
       .replace(/kz/gi, "")
       .replace(/s+/g, "")
-      .replace(/./g, "")
+      .replace(/\./g, "")
       .replace(",", ".");
     num = Number(limpo);
   }
@@ -427,7 +427,7 @@
   const [intPart, decPart] = fixed.split(".");
   const sign = intPart.startsWith("-") ? "-" : "";
   const absInt = intPart.replace(/^-/, "");
-  const grouped = absInt.replace(/B(?=(d{3})+(?!d))/g, ".");
+    const grouped = absInt.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return sign + grouped + "," + decPart + " Kz";
 };
 window.__pfCancelarEdicao = function() {
