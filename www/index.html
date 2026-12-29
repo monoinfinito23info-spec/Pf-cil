@@ -118,9 +118,10 @@
 </style>
 
 <style id="pf-fmt-css">
-  #folha-oficial table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  #folha-oficial th, #folha-oficial td { padding: 6px 8px; border: 1px solid #cbd5e1; white-space: nowrap; }
-  #folha-oficial td.num, #folha-oficial th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  #folha-oficial { box-sizing: border-box; }
+  #folha-oficial table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #folha-oficial th, #folha-oficial td { box-sizing: border-box; padding: 4px; border: 1px solid #cbd5e1; white-space: normal; overflow-wrap: anywhere; }
+  #folha-oficial td.num, #folha-oficial th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #folha-oficial tr.pf-total-compras td { font-weight: 700; background: #f1f5f9; }
 </style>
 
@@ -374,6 +375,11 @@
         </div>
 
         <table style="width:100%;border-collapse:collapse;font-size:10px;">
+      <colgroup>
+        <col style="width:9%"><col style="width:20%"><col style="width:4%"><col style="width:4%">
+        <col style="width:5%"><col style="width:9%"><col style="width:7%"><col style="width:9%">
+        <col style="width:7%"><col style="width:5%"><col style="width:7%"><col style="width:7%"><col style="width:7%">
+      </colgroup>
       <thead>
         <tr>
           <th rowspan="2" style="border:1px solid #000;padding:4px;">NÚMERO DE FACTURA</th>
@@ -382,17 +388,17 @@
           <th rowspan="2" style="border:1px solid #000;padding:4px;">KGS</th>
           <th rowspan="2" style="border:1px solid #000;padding:4px;">UNID</th>
           <th rowspan="2" style="border:1px solid #000;padding:4px;">PREÇO DE COMPRA</th>
-          <th style="border:1px solid #000;padding:4px;">D.T</th>
-          <th rowspan="2" style="border:1px solid #000;padding:4px;">ENCARGOS GERAIS</th>
+          <th colspan="2" style="border:1px solid #000;padding:4px;">ENCARGOS</th>
           <th rowspan="2" style="border:1px solid #000;padding:4px;">P.C.A</th>
           <th colspan="2" style="border:1px solid #000;padding:4px;">MARGEM DE LUCROS</th>
           <th rowspan="2" style="border:1px solid #000;padding:4px;">P.V.G</th>
           <th rowspan="2" style="border:1px solid #000;padding:4px;">P.V.R</th>
         </tr>
         <tr>
+          <th style="border:1px solid #000;padding:3px;">D.T 20%</th>
+          <th style="border:1px solid #000;padding:3px;">GERAIS</th>
           <th style="border:1px solid #000;padding:3px;">20%</th>
           <th style="border:1px solid #000;padding:3px;">VALOR</th>
-          <th style="border:1px solid #000;padding:3px;">%</th>
         </tr>
       </thead>
       <tbody id="of-tbody"></tbody>
@@ -511,18 +517,197 @@
       }
     };
 
+    function pfCampoFolha(item, nomes) {
+      for (const nome of nomes) {
+        if (item[nome] !== undefined && item[nome] !== null && item[nome] !== "") {
+          return { encontrado: true, valor: item[nome] };
+        }
+      }
+      return { encontrado: false, valor: null };
+    }
+
+    function pfNumeroFolha(valor) {
+      if (typeof valor === "number") return Number.isFinite(valor) ? valor : null;
+      if (typeof valor !== "string") return null;
+      let limpo = valor.trim().replace(/[^\d,.-]/g, "");
+      if (!limpo) return null;
+      if (limpo.indexOf(",") !== -1) limpo = limpo.replace(/\./g, "").replace(",", ".");
+      const numero = Number(limpo);
+      return Number.isFinite(numero) ? numero : null;
+    }
+
+    function pfTextoFolha(item, nomes, fallback) {
+      const campo = pfCampoFolha(item, nomes);
+      return campo.encontrado ? String(campo.valor).trim() || fallback : fallback;
+    }
+
+    function pfFormatarQuantidadeFolha(valor) {
+      return valor === null ? "—" : new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2 }).format(valor);
+    }
+
+    function pfFormatarMoedaFolha(valor) {
+      if (typeof window.pfFmtKz === "function") return window.pfFmtKz(valor).replace(/\s*Kz$/i, "");
+      return new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor);
+    }
+
+    function pfNormalizarItemFolha(item) {
+      const compra = pfNumeroFolha(pfCampoFolha(item, ["compra", "precoCompra", "preco_compra"]).valor) || 0;
+      const pcaCampo = pfCampoFolha(item, ["pca", "pcaTotal", "precoCustoAcumulado"]);
+      const dtCampo = pfCampoFolha(item, ["dt20", "dt", "valorDt20", "encargos"]);
+      const geraisCampo = pfCampoFolha(item, ["encargosGerais", "encargos_gerais", "despesasGerais"]);
+      const pcaGuardado = pcaCampo.encontrado ? pfNumeroFolha(pcaCampo.valor) : null;
+      const dt = dtCampo.encontrado
+        ? pfNumeroFolha(dtCampo.valor)
+        : pcaGuardado !== null ? pcaGuardado - compra : compra * 0.2;
+      const gerais = geraisCampo.encontrado ? pfNumeroFolha(geraisCampo.valor) : null;
+      const pca = pcaGuardado !== null ? pcaGuardado : compra + (dt || 0) + (gerais || 0);
+      const margemCampo = pfCampoFolha(item, ["margemPct", "margemPercentual", "margem", "margem_percentual"]);
+      const margemPct = margemCampo.encontrado ? pfNumeroFolha(margemCampo.valor) : 20;
+      const valorMargemCampo = pfCampoFolha(item, ["valorMargem", "margemValor", "margem_valor"]);
+      const valorMargem = valorMargemCampo.encontrado
+        ? pfNumeroFolha(valorMargemCampo.valor)
+        : pca * ((margemPct === null ? 20 : margemPct) / 100);
+      const pvgCampo = pfCampoFolha(item, ["pvg", "precoVendaGlobal", "preco_venda_global"]);
+      const pvg = pvgCampo.encontrado ? pfNumeroFolha(pvgCampo.valor) : pca + (valorMargem || 0);
+      const unidCampo = pfCampoFolha(item, ["unid", "unidades", "unidade"]);
+      const unid = unidCampo.encontrado ? pfNumeroFolha(unidCampo.valor) : null;
+      const pvrCampo = pfCampoFolha(item, ["pvr", "precoVendaRetalho", "preco_venda_retalho"]);
+
+      return {
+        factura: pfTextoFolha(item, ["factura", "numFactura", "numeroFactura", "numero_factura"], "—"),
+        mercadoria: pfTextoFolha(item, ["mercadoria", "desc", "descricao", "produto"], "—"),
+        qtd: pfNumeroFolha(pfCampoFolha(item, ["qtd", "quantidade"]).valor),
+        kgs: pfNumeroFolha(pfCampoFolha(item, ["kgs", "kg", "peso"]).valor),
+        unid: unid,
+        compra: compra,
+        dt: dt === null ? compra * 0.2 : dt,
+        gerais: gerais,
+        pca: pca,
+        margemPct: margemPct === null ? 20 : margemPct,
+        valorMargem: valorMargem === null ? pca * ((margemPct === null ? 20 : margemPct) / 100) : valorMargem,
+        pvg: pvg === null ? pca + (valorMargem || 0) : pvg,
+        pvr: pvrCampo.encontrado
+          ? pfNumeroFolha(pvrCampo.valor)
+          : (pvg || 0) / (unid && unid > 0 ? unid : 1)
+      };
+    }
+
+    function pfHidratarFolha() {
+      const tbody = document.getElementById("of-tbody");
+      const tfoot = document.getElementById("of-tfoot");
+      if (!tbody || !tfoot) return false;
+
+      let fonte = Array.isArray(itens) ? itens : [];
+      try {
+        const guardados = localStorage.getItem("preco_facil_itens");
+        if (guardados !== null) {
+          const parseados = JSON.parse(guardados);
+          if (Array.isArray(parseados)) fonte = parseados;
+        }
+      } catch (erro) {
+        // Keep the already loaded in-memory items if localStorage is unavailable or malformed.
+      }
+      const normalizados = fonte
+        .filter(function (item) {
+          if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+          const mercadoria = pfCampoFolha(item, ["mercadoria", "desc", "descricao", "produto"]);
+          return mercadoria.encontrado && String(mercadoria.valor).trim() !== "";
+        })
+        .map(pfNormalizarItemFolha);
+
+      if (!normalizados.length) {
+        const existentes = Array.from(tbody.rows).filter(function (linha) {
+          return !linha.classList.contains("pf-folha-sem-itens") &&
+            linha.cells.length >= 13 &&
+            (linha.cells[1].textContent || "").trim() !== "" &&
+            (linha.cells[1].textContent || "").trim() !== "—";
+        });
+        if (existentes.length) return true;
+        tbody.innerHTML = "";
+        tfoot.innerHTML = "";
+        const vazio = document.createElement("tr");
+        vazio.className = "pf-folha-sem-itens";
+        const celula = document.createElement("td");
+        celula.colSpan = 13;
+        celula.textContent = "Sem mercadorias registadas";
+        celula.style.textAlign = "center";
+        vazio.appendChild(celula);
+        tbody.appendChild(vazio);
+        return false;
+      }
+
+      tbody.innerHTML = "";
+      tfoot.innerHTML = "";
+      const linhasNumericas = [2, 3, 4, 5, 6, 7, 8, 10, 11, 12];
+      normalizados.forEach(function (item) {
+        const valores = [
+          item.factura, item.mercadoria,
+          pfFormatarQuantidadeFolha(item.qtd), pfFormatarQuantidadeFolha(item.kgs),
+          pfFormatarQuantidadeFolha(item.unid), pfFormatarMoedaFolha(item.compra),
+          pfFormatarMoedaFolha(item.dt), item.gerais === null ? "—" : pfFormatarMoedaFolha(item.gerais),
+          pfFormatarMoedaFolha(item.pca), pfFormatarQuantidadeFolha(item.margemPct) + "%",
+          pfFormatarMoedaFolha(item.valorMargem), pfFormatarMoedaFolha(item.pvg), pfFormatarMoedaFolha(item.pvr)
+        ];
+        const linha = document.createElement("tr");
+        valores.forEach(function (valor, indice) {
+          const celula = document.createElement("td");
+          celula.textContent = valor;
+          if (linhasNumericas.indexOf(indice) !== -1) celula.className = "num";
+          linha.appendChild(celula);
+        });
+        tbody.appendChild(linha);
+      });
+
+      const somar = function (campo) {
+        return normalizados.reduce(function (total, item) {
+          return total + (item[campo] === null ? 0 : item[campo]);
+        }, 0);
+      };
+      const total = document.createElement("tr");
+      total.className = "pf-total-compras";
+      const rotulo = document.createElement("td");
+      rotulo.colSpan = 2;
+      rotulo.textContent = "TOTAL GLOBAL DAS COMPRAS";
+      total.appendChild(rotulo);
+      [
+        pfFormatarQuantidadeFolha(somar("qtd")),
+        pfFormatarQuantidadeFolha(somar("kgs")),
+        pfFormatarQuantidadeFolha(somar("unid")),
+        pfFormatarMoedaFolha(somar("compra")),
+        pfFormatarMoedaFolha(somar("dt")),
+        normalizados.some(function (item) { return item.gerais !== null; })
+          ? pfFormatarMoedaFolha(somar("gerais")) : "—",
+        pfFormatarMoedaFolha(somar("pca")),
+        "—",
+        pfFormatarMoedaFolha(somar("valorMargem")),
+        pfFormatarMoedaFolha(somar("pvg")),
+        "—"
+      ].forEach(function (valor, indice) {
+        const celula = document.createElement("td");
+        celula.textContent = valor;
+        if (indice !== 7 && indice !== 10) celula.className = "num";
+        total.appendChild(celula);
+      });
+      tfoot.appendChild(total);
+      return true;
+    }
+
     window.gerarFolhaPDF = async function () {
       const alvo = document.getElementById("folha-oficial");
       if (!alvo) {
         window.pfMostrarErroPdf("a Folha de Cálculo", new Error("A folha oficial não foi encontrada."));
         return;
       }
-      [["of-empresa", "empresa"], ["of-nif", "nif"], ["of-ref", "refFolha"]].forEach(function (par) {
-        const destino = document.getElementById(par[0]);
-        const origem = document.getElementById(par[1]);
-        if (destino && origem) destino.textContent = origem.value || "";
-      });
       try {
+        if (!pfHidratarFolha()) {
+          window.pfMostrarErroPdf("a Folha de Cálculo", new Error("Sem mercadorias registadas no armazenamento local; a folha não foi exportada."));
+          return;
+        }
+        [["of-empresa", "empresa"], ["of-nif", "nif"], ["of-ref", "refFolha"]].forEach(function (par) {
+          const destino = document.getElementById(par[0]);
+          const origem = document.getElementById(par[1]);
+          if (destino && origem) destino.textContent = origem.value.trim() || "—";
+        });
         await window.pfExportarPdf(alvo, "Folha_Calculo_Preco_Facil.pdf", "landscape");
       } catch (erro) {
         window.pfMostrarErroPdf("a Folha de Cálculo", erro);
