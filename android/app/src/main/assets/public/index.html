@@ -30,6 +30,7 @@
     #folha-oficial { display: none; background: #fff; color: #000; padding: 20px; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
     th, td { border: 1px solid #333; padding: 6px; text-align: left; }
+    .pf-pdf-avoid-break { break-inside: avoid; page-break-inside: avoid; }
     @media print { #licenca-overlay, .wrap { display: none !important; } #folha-oficial { display: block !important; } }
   </style>
 
@@ -220,8 +221,8 @@
 <body>
 
 <div id="pf-boot-loader" aria-label="Mono Infinito">
-  <div class="pf-mono-glitch" id="pf-mono-glitch" style="--pf-logo-url: url('./assets/mono-infinito.png');">
-    <img id="pf-mono-logo" src="./assets/mono-infinito.png" alt="Mono Infinito" />
+  <div class="pf-mono-glitch" id="pf-mono-glitch" style="--pf-logo-url: url('./assets/mono-infinito.jpg');">
+    <img id="pf-mono-logo" src="./assets/mono-infinito.jpg" alt="Mono Infinito" />
   </div>
 </div>
 <script id="pf-boot-script">
@@ -232,11 +233,7 @@
   const box = document.getElementById("pf-mono-glitch");
   if (!loader) return;
 
-  const fallbacks = [
-    "./assets/mono-infinito.jpg",
-    "./assets/app-icon.jpg",
-    "./assets/emblema.jpg"
-  ];
+  const fallbacks = ["./assets/icon-1024.jpg"];
   let idx = 0;
 
   function aplicarUrl(url) {
@@ -263,35 +260,45 @@
   window.pfFecharLoader = fechar;
   setTimeout(fechar, MAX_MS);
 
-  document.querySelectorAll(".btn-baixar-aba-pdf").forEach(function (btn) {
-    btn.addEventListener("click", async function () {
-      const alvo = document.getElementById(btn.getAttribute("data-alvo"));
-      const nome = btn.getAttribute("data-nome") || "Documento_Preco_Facil.pdf";
-      if (!alvo) return;
-      try {
-        if (typeof window.html2canvas === "function" && window.jspdf && typeof window.jspdf.jsPDF === "function") {
-          const canvas = await window.html2canvas(alvo, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
-          const imgData = canvas.toDataURL("image/png");
-          const pdf = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-          const pageW = pdf.internal.pageSize.getWidth();
-          const pageH = pdf.internal.pageSize.getHeight(); const imgH = (canvas.height * pageW) / canvas.width; let left = imgH, pos = 0; pdf.addImage(imgData, "PNG", 0, pos, pageW, imgH); left -= pageH; while (left > 0) { pos = left - imgH; pdf.addPage(); pdf.addImage(imgData, "PNG", 0, pos, pageW, imgH); left -= pageH; }
-          if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
-            const Filesystem = window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
-            const Share = window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
-            const base64 = pdf.output("datauristring").split(",")[1] || "";
-            if (Filesystem && base64) {
-              const res = await Filesystem.writeFile({ path: nome, data: base64, directory: "CACHE" });
-              if (Share && res && res.uri) { await Share.share({ title: nome, url: res.uri }); return; }
-            }
-          }
-          pdf.save(nome);
-          return;
-        }
-      } catch (_) {}
-      window.print();
-    });
+  window.pfMostrarErroPdf = function (nome, erro) {
+    const motivo = erro && typeof erro.message === "string" && erro.message.trim()
+      ? erro.message.trim().slice(0, 200)
+      : "Erro inesperado.";
+    window.alert("Não foi possível gerar " + nome + ": " + motivo);
+  };
+
+  document.addEventListener("click", function (event) {
+    const origem = event.target;
+    const btn = origem instanceof Element ? origem.closest(".btn-baixar-aba-pdf") : null;
+    if (!btn) return;
+    event.preventDefault();
+
+    const alvo = document.getElementById(btn.getAttribute("data-alvo"));
+    const nome = btn.getAttribute("data-nome") || "Documento_Preco_Facil.pdf";
+    if (!alvo) {
+      window.pfMostrarErroPdf(nome, new Error("O conteúdo do documento não foi encontrado."));
+      return;
+    }
+    window.pfExportarPdf(alvo, nome, "portrait")
+      .catch(function (erro) { window.pfMostrarErroPdf(nome, erro); });
   });
-  })();
+
+  function fecharQuandoPronto() {
+    const conteudo = document.querySelector(".wrap");
+    if (!conteudo || !conteudo.getClientRects().length) return;
+    if (img && !img.complete) {
+      img.addEventListener("load", fechar, { once: true });
+      return;
+    }
+    requestAnimationFrame(fechar);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", fecharQuandoPronto, { once: true });
+  } else {
+    fecharQuandoPronto();
+  }
+})();
 </script>
   <div id="licenca-overlay">
     <div class="lic-box">
@@ -404,11 +411,136 @@
   <script src="./vendor/html2canvas.min.js"></script>
   <script src="./vendor/jspdf.umd.min.js"></script>
   <script>
+    window.pfExportarPdf = async function (alvo, nome, orientacao) {
+      if (!(alvo instanceof Element)) throw new Error("O conteúdo do documento não foi encontrado.");
+      if (typeof window.html2canvas !== "function" || !window.jspdf || typeof window.jspdf.jsPDF !== "function") {
+        throw new Error("As bibliotecas de captura ou PDF não estão disponíveis.");
+      }
+
+      const estilo = window.getComputedStyle(alvo);
+      const largura = alvo.getBoundingClientRect().width || parseFloat(estilo.width) || alvo.scrollWidth || 760;
+      const captura = alvo.cloneNode(true);
+      captura.style.display = "block";
+      captura.style.position = "static";
+      captura.style.width = largura + "px";
+      captura.style.maxHeight = "none";
+      captura.style.overflow = "visible";
+      if (captura.classList.contains("pf-aba-painel")) captura.classList.add("ativa");
+      captura.querySelectorAll(".btn-baixar-aba-pdf").forEach(function (btn) { btn.remove(); });
+
+      const blocosQueNaoDevemSerDivididos =
+        "#folha-oficial > div, #folha-oficial tr, #pf-leg-doc article, #pf-leg-doc li, #aba-ficha li, #aba-guia li";
+      captura.querySelectorAll(blocosQueNaoDevemSerDivididos).forEach(function (bloco) {
+        bloco.classList.add("pf-pdf-avoid-break");
+      });
+
+      const suporte = document.createElement("div");
+      suporte.style.cssText = "position:fixed;left:-10000px;top:0;z-index:-1;pointer-events:none;";
+      suporte.style.width = largura + "px";
+      suporte.appendChild(captura);
+      document.body.appendChild(suporte);
+
+      try {
+        const limites = captura.getBoundingClientRect();
+        const canvas = await window.html2canvas(captura, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          width: largura
+        });
+        if (!canvas.width || !canvas.height) throw new Error("O documento ficou vazio durante a captura.");
+
+        const pdf = new window.jspdf.jsPDF({
+          orientation: orientacao || "portrait",
+          unit: "mm",
+          format: "a4"
+        });
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const pagePixels = Math.max(1, Math.floor(canvas.width * pageH / pageW));
+        const scale = canvas.width / limites.width;
+        const quebrasSeguras = Array.from(captura.querySelectorAll(".pf-pdf-avoid-break"))
+          .map(function (bloco) {
+            return Math.round((bloco.getBoundingClientRect().bottom - limites.top) * scale);
+          })
+          .filter(function (y) { return y > 0 && y < canvas.height; })
+          .sort(function (a, b) { return a - b; });
+
+        let inicio = 0;
+        let pagina = 0;
+        while (inicio < canvas.height) {
+          const limitePagina = Math.min(inicio + pagePixels, canvas.height);
+          const candidatos = quebrasSeguras.filter(function (y) { return y > inicio && y <= limitePagina; });
+          const fim = limitePagina < canvas.height && candidatos.length
+            ? candidatos[candidatos.length - 1]
+            : limitePagina;
+          if (fim <= inicio) throw new Error("Não foi possível dividir o conteúdo em páginas.");
+
+          const paginaCanvas = document.createElement("canvas");
+          paginaCanvas.width = canvas.width;
+          paginaCanvas.height = fim - inicio;
+          const contexto = paginaCanvas.getContext("2d");
+          if (!contexto) throw new Error("Não foi possível preparar uma página do PDF.");
+          contexto.drawImage(canvas, 0, inicio, canvas.width, paginaCanvas.height, 0, 0, canvas.width, paginaCanvas.height);
+
+          if (pagina > 0) pdf.addPage();
+          const alturaMm = paginaCanvas.height * pageW / canvas.width;
+          pdf.addImage(paginaCanvas.toDataURL("image/png"), "PNG", 0, 0, pageW, alturaMm);
+          inicio = fim;
+          pagina += 1;
+        }
+
+        if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
+          const plugins = window.Capacitor.Plugins || {};
+          const Filesystem = plugins.Filesystem;
+          const Share = plugins.Share;
+          if (!Filesystem || typeof Filesystem.writeFile !== "function" || !Share || typeof Share.share !== "function") {
+            throw new Error("Os plugins Filesystem e Share não estão disponíveis no Android.");
+          }
+          const base64 = pdf.output("datauristring").split(",")[1] || "";
+          if (!base64) throw new Error("O PDF gerado não contém dados para partilha.");
+          const resultado = await Filesystem.writeFile({ path: nome, data: base64, directory: "CACHE" });
+          if (!resultado || !resultado.uri) throw new Error("O PDF foi criado, mas não foi guardado na cache Android.");
+          await Share.share({ title: nome, url: resultado.uri });
+        } else {
+          pdf.save(nome);
+        }
+        return pdf;
+      } finally {
+        suporte.remove();
+      }
+    };
+
+    window.gerarFolhaPDF = async function () {
+      const alvo = document.getElementById("folha-oficial");
+      if (!alvo) {
+        window.pfMostrarErroPdf("a Folha de Cálculo", new Error("A folha oficial não foi encontrada."));
+        return;
+      }
+      [["of-empresa", "empresa"], ["of-nif", "nif"], ["of-ref", "refFolha"]].forEach(function (par) {
+        const destino = document.getElementById(par[0]);
+        const origem = document.getElementById(par[1]);
+        if (destino && origem) destino.textContent = origem.value || "";
+      });
+      try {
+        await window.pfExportarPdf(alvo, "Folha_Calculo_Preco_Facil.pdf", "landscape");
+      } catch (erro) {
+        window.pfMostrarErroPdf("a Folha de Cálculo", erro);
+      }
+    };
+
     const LIC_SECRET = "MONO_INFINITO_PF_SECRET_2026_ALTERAR";
     const LIC_DEV_STORAGE = "pf_dev_id_v1";
     const LIC_ACTIVE_STORAGE = "pf_lic_active_v1";
     const LIC_USED_STORAGE = "pf_used_keys_v1";
-    let itens = JSON.parse(localStorage.getItem("preco_facil_itens") || "[]");
+    let itens = [];
+    try {
+      const itensSalvos = localStorage.getItem("preco_facil_itens");
+      const itensParseados = itensSalvos ? JSON.parse(itensSalvos) : [];
+      itens = Array.isArray(itensParseados) ? itensParseados : [];
+    } catch (e) {
+      itens = [];
+    }
 
     function fmtKz(valor) {
   let num;
@@ -507,15 +639,38 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
   const raiz = document.getElementById("pf-abas-institucionais");
   if (!raiz) return;
 
-  const botoes = raiz.querySelectorAll(".pf-aba-btn");
+  const botoes = raiz.querySelectorAll(".pf-aba-btn[data-pf-aba]");
   const paineis = raiz.querySelectorAll(".pf-aba-painel");
+  function ativar(alvoId, fecharSeJaAtiva) {
+    const atual = raiz.querySelector(".pf-aba-painel.ativa");
+    if (fecharSeJaAtiva && atual && atual.id === alvoId) {
+      atual.classList.remove("ativa");
+      botoes.forEach(function (b) {
+        b.classList.remove("ativa");
+        b.setAttribute("aria-selected", "false");
+      });
+      return;
+    }
+    botoes.forEach(function (b) {
+      const isTarget = b.getAttribute("data-pf-aba") === alvoId;
+      b.classList.toggle("ativa", isTarget);
+      b.setAttribute("aria-selected", isTarget ? "true" : "false");
+    });
+    paineis.forEach(function (painel) {
+      painel.classList.toggle("ativa", painel.id === alvoId);
+    });
+  }
+
   botoes.forEach(function (btn) {
     btn.addEventListener("click", function () {
-      const alvo = btn.getAttribute("data-pf-aba");
-      botoes.forEach(function (b) { b.classList.toggle("ativa", b === btn); });
-      paineis.forEach(function (p) { p.classList.toggle("ativa", p.id === alvo); });
+      ativar(btn.getAttribute("data-pf-aba"), true);
     });
   });
+  botoes.forEach(function (btn) {
+    btn.classList.remove("ativa");
+    btn.setAttribute("aria-selected", "false");
+  });
+  paineis.forEach(function (painel) { painel.classList.remove("ativa"); });
 
   const emailDisp = document.getElementById("pf-email-display");
   const emailInp = document.getElementById("pf-email-input");
@@ -561,30 +716,10 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
 
   const btnPdf = document.getElementById("btn-baixar-legislacao-pdf");
   if (btnPdf) {
-    btnPdf.addEventListener("click", async function () {
+    btnPdf.addEventListener("click", function () {
       const alvo = document.getElementById("pf-leg-doc");
-      if (!alvo) return;
-      try {
-        if (typeof window.html2canvas === "function" && window.jspdf && typeof window.jspdf.jsPDF === "function") {
-          const canvas = await window.html2canvas(alvo, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
-          const imgData = canvas.toDataURL("image/png");
-          const pdf = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-          const pageW = pdf.internal.pageSize.getWidth();
-          const pageH = pdf.internal.pageSize.getHeight(); const imgH = (canvas.height * pageW) / canvas.width; let left = imgH, pos = 0; pdf.addImage(imgData, "PNG", 0, pos, pageW, imgH); left -= pageH; while (left > 0) { pos = left - imgH; pdf.addPage(); pdf.addImage(imgData, "PNG", 0, pos, pageW, imgH); left -= pageH; }
-          if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
-            const Filesystem = window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
-            const Share = window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
-            const base64 = pdf.output("datauristring").split(",")[1] || "";
-            if (Filesystem && base64) {
-              const res = await Filesystem.writeFile({ path: "Legislacao_Precos_Preco_Facil.pdf", data: base64, directory: "CACHE" });
-              if (Share && res && res.uri) { await Share.share({ title: "Legislação de Preços", url: res.uri }); return; }
-            }
-          }
-          pdf.save("Legislacao_Precos_Preco_Facil.pdf");
-          return;
-        }
-      } catch (_) {}
-      window.print();
+      window.pfExportarPdf(alvo, "Legislacao_Precos_Preco_Facil.pdf", "portrait")
+        .catch(function (erro) { window.pfMostrarErroPdf("a Legislação", erro); });
     });
   }
 })();
@@ -593,66 +728,6 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
 
 
 
-
-<script id="pf-abas-controller-v2">
-(function () {
-  function setupTabs() {
-    const row = document.querySelector(".pf-aba-row");
-    const btns = [...document.querySelectorAll(".pf-aba-btn[data-pf-aba]")];
-    const paineis = [...document.querySelectorAll(".pf-aba-painel")];
-    if (!btns.length || !paineis.length) return;
-
-    if (row && row.parentElement && !row.parentElement.classList.contains("pf-abas-wrap")) {
-      const wrap = document.createElement("div");
-      wrap.className = "pf-abas-wrap";
-      row.parentNode.insertBefore(wrap, row);
-      wrap.appendChild(row);
-      paineis.forEach((pnl) => wrap.appendChild(pnl));
-    }
-
-    function ativar(alvoId, fecharSeJaAtiva) {
-      const atual = document.querySelector(".pf-aba-painel.ativa");
-      if (fecharSeJaAtiva && atual && atual.id === alvoId) {
-        atual.classList.remove("ativa");
-        btns.forEach((b) => {
-          b.classList.remove("ativa");
-          b.setAttribute("aria-selected", "false");
-        });
-        return;
-      }
-      btns.forEach((b) => {
-        const isTarget = b.dataset.pfAba === alvoId;
-        b.classList.toggle("ativa", isTarget);
-        b.setAttribute("aria-selected", isTarget ? "true" : "false");
-      });
-      paineis.forEach((pnl) => {
-        pnl.classList.toggle("ativa", pnl.id === alvoId);
-      });
-    }
-
-    btns.forEach((btn) => {
-      btn.addEventListener("click", function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        ativar(btn.dataset.pfAba, true);
-      }, true);
-    });
-
-    // Inicia recolhido para manter o foco no calculo de precos
-    paineis.forEach((pnl) => pnl.classList.remove("ativa"));
-    btns.forEach((b) => {
-      b.classList.remove("ativa");
-      b.setAttribute("aria-selected", "false");
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupTabs);
-  } else {
-    setupTabs();
-  }
-})();
-</script>
 
 <script id="pf-fmt-definitivo">
 (function () {
@@ -709,8 +784,8 @@ window.__pfLimparEdicaoSeNecessario = function(idRemovido) {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       let node;
       while ((node = walker.nextNode())) {
-        if (/EVITEs+MULTASs+Es+MANTENHA/i.test(node.nodeValue)) {
-          node.nodeValue = node.nodeValue.replace(/EVITEs+MULTASs+Es+MANTENHA(?:s+As+CONFORMIDADE)?/gi, LEMA);
+        if (/EVITE\s+MULTAS\s+E\s+MANTENHA/i.test(node.nodeValue)) {
+          node.nodeValue = node.nodeValue.replace(/EVITE\s+MULTAS\s+E\s+MANTENHA(?:\s+A\s+CONFORMIDADE)?/gi, LEMA);
         }
       }
     });
